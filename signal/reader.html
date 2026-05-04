@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signal Reader</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --border: #2a2a2a;
+      --text: #e8e8e8;
+      --muted: #888;
+      --accent: #7c6aff;
+      --boost: #3a9e6e;
+      --reply-indent: 2rem;
+      --radius: 8px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      background: rgba(15, 15, 15, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    header h1 { font-size: 18px; font-weight: 700; flex: 0 0 auto; }
+    header h1 span { color: var(--accent); }
+
+    .feed-input-row {
+      display: flex;
+      gap: 8px;
+      flex: 1 1 280px;
+    }
+
+    input[type="url"] {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    input[type="url"]:focus { border-color: var(--accent); }
+    input[type="url"]::placeholder { color: var(--muted); }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { opacity: 0.85; }
+    button.ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    button.ghost:hover { border-color: var(--accent); color: var(--text); }
+
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    #status {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 12px 0;
+      text-align: center;
+    }
+
+    .timeline { display: flex; flex-direction: column; gap: 1px; }
+
+    .post {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      border: 1px solid transparent;
+      transition: border-color 0.15s;
+    }
+    .post:hover { border-color: var(--border); }
+    .post.reply { margin-left: var(--reply-indent); border-left: 2px solid var(--border); }
+    .post.boost { border-left: 2px solid var(--boost); }
+
+    .post-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .author-block { flex: 1; min-width: 0; }
+    .author-name { font-weight: 600; font-size: 14px; }
+    .author-handle { color: var(--muted); font-size: 12px; }
+
+    .post-time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+    .post-content { font-size: 15px; word-break: break-word; white-space: pre-wrap; }
+
+    .post-link {
+      display: block;
+      margin-top: 8px;
+      color: var(--accent);
+      font-size: 13px;
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .post-link:hover { text-decoration: underline; }
+
+    .boost-label {
+      font-size: 12px;
+      color: var(--boost);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .boost-body {
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      margin-top: 6px;
+    }
+    .boost-origin { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .boost-content { font-size: 14px; }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .tag {
+      background: rgba(124, 106, 255, 0.12);
+      color: var(--accent);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 12px;
+    }
+
+    .feed-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+    .feed-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .feed-pill button.remove {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 0;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .feed-pill button.remove:hover { color: #f66; }
+
+    @media (max-width: 480px) {
+      .post.reply { margin-left: 1rem; }
+      header { padding: 10px 12px; }
+      main { padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Signal <span>⚡</span></h1>
+  <div class="feed-input-row">
+    <input type="url" id="feedUrlInput" placeholder="Paste a feed URL…" autocomplete="off" />
+    <button id="addBtn">Add feed</button>
+    <button class="ghost" id="refreshBtn">Refresh</button>
+  </div>
+</header>
+
+<main>
+  <div id="feedList" class="feed-list" style="display:none"></div>
+  <div id="status">No feeds loaded. Add a feed URL above to get started.</div>
+  <div id="timeline" class="timeline"></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'signal_feeds';
+
+  let feeds = [];        // { url, data }[]
+  let feedUrls = [];     // string[]
+
+  function persist() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(feedUrls));
+  }
+
+  function load() {
+    try { feedUrls = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+    catch { feedUrls = []; }
+  }
+
+  function relTime(iso) {
+    const diff = Date.now() - new Date(iso).getTime();
+    const s = Math.floor(diff / 1000);
+    if (s < 60) return `${s}s`;
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m}m`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h`;
+    const d = Math.floor(h / 24);
+    if (d < 30) return `${d}d`;
+    return new Date(iso).toLocaleDateString();
+  }
+
+  function avatarEl(feed) {
+    const div = document.createElement('div');
+    div.className = 'avatar';
+    if (feed?.meta?.avatar) {
+      const img = document.createElement('img');
+      img.src = feed.meta.avatar;
+      img.alt = '';
+      img.onerror = () => { img.remove(); div.textContent = initial(feed); };
+      div.appendChild(img);
+    } else {
+      div.textContent = initial(feed);
+    }
+    return div;
+  }
+
+  function initial(feed) {
+    const h = feed?.meta?.handle ?? feed?.meta?.author ?? '?';
+    return h.replace('@', '').charAt(0).toUpperCase();
+  }
+
+  function buildPost(post, feed, allPosts) {
+    const article = document.createElement('article');
+    article.className = 'post';
+    if (post.type === 'reply') article.classList.add('reply');
+    if (post.type === 'boost') article.classList.add('boost');
+    article.dataset.guid = post.guid;
+
+    if (post.type === 'boost') {
+      const label = document.createElement('div');
+      label.className = 'boost-label';
+      label.innerHTML = `↑ <strong>${feed?.meta?.handle ?? 'someone'}</strong> boosted`;
+      article.appendChild(label);
+
+      const body = document.createElement('div');
+      body.className = 'boost-body';
+      const origin = document.createElement('div');
+      origin.className = 'boost-origin';
+      origin.textContent = `${post.boost_of.feed_url}  #${post.boost_of.guid.slice(0, 8)}`;
+      body.appendChild(origin);
+
+      const resolved = allPosts.find(
+        (e) => e.post.guid === post.boost_of.guid
+      );
+      if (resolved) {
+        const bc = document.createElement('div');
+        bc.className = 'boost-content';
+        bc.textContent = resolved.post.content ?? '';
+        body.appendChild(bc);
+      }
+      article.appendChild(body);
+    } else {
+      const hdr = document.createElement('div');
+      hdr.className = 'post-header';
+      hdr.appendChild(avatarEl(feed));
+
+      const ab = document.createElement('div');
+      ab.className = 'author-block';
+      const name = document.createElement('div');
+      name.className = 'author-name';
+      name.textContent = feed?.meta?.author ?? 'Unknown';
+      const handle = document.createElement('div');
+      handle.className = 'author-handle';
+      handle.textContent = feed?.meta?.handle ?? '';
+      ab.appendChild(name);
+      ab.appendChild(handle);
+      hdr.appendChild(ab);
+
+      const t = document.createElement('div');
+      t.className = 'post-time';
+      t.textContent = relTime(post.created_at);
+      t.title = post.created_at;
+      hdr.appendChild(t);
+      article.appendChild(hdr);
+
+      if (post.content) {
+        const c = document.createElement('div');
+        c.className = 'post-content';
+        c.textContent = post.content;
+        article.appendChild(c);
+      }
+
+      if (post.url) {
+        const a = document.createElement('a');
+        a.className = 'post-link';
+        a.href = post.url;
+        a.textContent = post.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        article.appendChild(a);
+      }
+
+      if (post.tags && post.tags.length) {
+        const row = document.createElement('div');
+        row.className = 'tags';
+        for (const tag of post.tags) {
+          const chip = document.createElement('span');
+          chip.className = 'tag';
+          chip.textContent = '#' + tag;
+          row.appendChild(chip);
+        }
+        article.appendChild(row);
+      }
+    }
+
+    return article;
+  }
+
+  function render() {
+    const timeline = document.getElementById('timeline');
+    const status = document.getElementById('status');
+    timeline.innerHTML = '';
+
+    const allPosts = feeds.flatMap((f) =>
+      (f.data.posts ?? []).map((p) => ({ post: p, feed: f.data }))
+    );
+
+    if (allPosts.length === 0) {
+      status.textContent = feedUrls.length
+        ? 'Feeds loaded but no posts found.'
+        : 'No feeds loaded. Add a feed URL above to get started.';
+      return;
+    }
+
+    status.style.display = 'none';
+
+    const sorted = allPosts.sort(
+      (a, b) => new Date(b.post.created_at) - new Date(a.post.created_at)
+    );
+
+    // Separate top-level from replies so we can indent replies under parents
+    const guidMap = new Map(sorted.map((e) => [e.post.guid, e]));
+    const rendered = new Set();
+
+    for (const { post, feed } of sorted) {
+      if (rendered.has(post.guid)) continue;
+
+      if (post.type !== 'reply') {
+        timeline.appendChild(buildPost(post, feed, sorted));
+        rendered.add(post.guid);
+
+        // Append any direct replies immediately after their parent
+        for (const r of sorted) {
+          if (r.post.reply_to === post.guid && !rendered.has(r.post.guid)) {
+            timeline.appendChild(buildPost(r.post, r.feed, sorted));
+            rendered.add(r.post.guid);
+          }
+        }
+      } else if (!guidMap.has(post.reply_to)) {
+        // Reply whose parent isn't in our timeline — render standalone
+        timeline.appendChild(buildPost(post, feed, sorted));
+        rendered.add(post.guid);
+      }
+    }
+  }
+
+  function renderFeedList() {
+    const list = document.getElementById('feedList');
+    list.innerHTML = '';
+    if (feedUrls.length === 0) { list.style.display = 'none'; return; }
+    list.style.display = 'flex';
+    for (const url of feedUrls) {
+      const pill = document.createElement('div');
+      pill.className = 'feed-pill';
+      const label = document.createElement('span');
+      // Show last path segment as label
+      try { label.textContent = new URL(url).hostname; } catch { label.textContent = url; }
+      pill.appendChild(label);
+      const rm = document.createElement('button');
+      rm.className = 'remove';
+      rm.textContent = '×';
+      rm.title = 'Remove';
+      rm.addEventListener('click', () => {
+        feedUrls = feedUrls.filter((u) => u !== url);
+        feeds = feeds.filter((f) => f.url !== url);
+        persist();
+        renderFeedList();
+        render();
+      });
+      pill.appendChild(rm);
+      list.appendChild(pill);
+    }
+  }
+
+  async function fetchFeed(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  async function addFeed(url) {
+    url = url.trim();
+    if (!url) return;
+    if (feedUrls.includes(url)) { setStatus('Already added.'); return; }
+    setStatus(`Fetching ${url}…`);
+    try {
+      const data = await fetchFeed(url);
+      feedUrls.push(url);
+      feeds.push({ url, data });
+      persist();
+      renderFeedList();
+      render();
+      setStatus('');
+    } catch (e) {
+      setStatus(`Failed to fetch feed: ${e.message}`);
+    }
+  }
+
+  async function refresh() {
+    if (!feedUrls.length) return;
+    setStatus('Refreshing…');
+    feeds = [];
+    for (const url of feedUrls) {
+      try {
+        const data = await fetchFeed(url);
+        feeds.push({ url, data });
+      } catch (e) {
+        console.warn('Failed to refresh', url, e.message);
+      }
+    }
+    render();
+    setStatus('');
+  }
+
+  function setStatus(msg) {
+    const el = document.getElementById('status');
+    el.style.display = msg ? 'block' : '';
+    el.textContent = msg;
+  }
+
+  // Wire up UI
+  document.getElementById('addBtn').addEventListener('click', () => {
+    const input = document.getElementById('feedUrlInput');
+    addFeed(input.value);
+    input.value = '';
+  });
+
+  document.getElementById('feedUrlInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('addBtn').click();
+  });
+
+  document.getElementById('refreshBtn').addEventListener('click', refresh);
+
+  // Bootstrap
+  load();
+  renderFeedList();
+  if (feedUrls.length) refresh();
+})();
+</script>
+</body>
+</html>

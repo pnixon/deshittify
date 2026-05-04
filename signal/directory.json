@@ -1,0 +1,16 @@
+{
+  "_comment": "Signal Webring Directory — how to add your feed: fork this repo, add your entry to the 'feeds' array below, and open a PR. Requirements: (1) feed_url must point to a valid signal-feed JSON file, (2) handle must be unique, (3) max 10 tags. PRs are merged manually to keep the directory spam-free.",
+  "ansybl": "1.0",
+  "type": "signal-directory",
+  "updated_at": "2026-05-04T00:00:00Z",
+  "feeds": [
+    {
+      "handle": "@pete",
+      "author": "Pete Nixon",
+      "feed_url": "https://pete.example.com/signal.json",
+      "bio": "Building deshittified internet",
+      "tags": ["ansybl", "decentralized", "web", "indieweb"],
+      "added": "2026-05-04"
+    }
+  ]
+}

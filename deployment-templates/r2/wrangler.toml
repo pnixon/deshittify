@@ -1,0 +1,12 @@
+name = "signal-feed-worker"
+main = "worker.js"
+compatibility_date = "2024-01-01"
+
+# Bind your R2 bucket so the Worker can serve feed.json with correct headers.
+# Replace MY_SIGNAL_FEED with your actual bucket name.
+[[r2_buckets]]
+binding = "FEED_BUCKET"
+bucket_name = "MY_SIGNAL_FEED"
+
+[vars]
+FEED_KEY = "signal.json"
