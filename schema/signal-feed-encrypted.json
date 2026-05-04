@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ansybl.org/schemas/signal-feed-encrypted.json",
+  "title": "Signal Feed (Encrypted Stream Envelope)",
+  "description": "Encrypted stream envelope for a Signal feed. The payload field contains AES-256-GCM ciphertext; decrypted content is { meta, posts } with the same structure as a public Signal feed.",
+  "type": "object",
+  "required": ["ansybl", "type", "encrypted", "stream_id", "owner_fingerprint", "payload", "sig", "sig_input"],
+  "additionalProperties": false,
+  "properties": {
+    "ansybl": { "type": "string", "const": "1.0" },
+    "type":   { "type": "string", "const": "signal-feed" },
+    "encrypted": { "type": "boolean", "const": true },
+    "stream_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "description": "Opaque identifier for this stream, matches the stream's id in the owner's public feed meta.streams"
+    },
+    "owner_fingerprint": { "$ref": "#/definitions/fingerprint" },
+    "payload": { "$ref": "#/definitions/encryptedPayload" },
+    "sig": {
+      "$ref": "#/definitions/base64url",
+      "description": "Ed25519 signature of sig_input, signed with the owner's signing private key"
+    },
+    "sig_input": {
+      "type": "string",
+      "description": "Canonical string: stream_id|owner_fingerprint|payload.key_version|payload.iv|payload.ciphertext|payload.tag"
+    }
+  },
+  "definitions": {
+    "base64url": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "encryptedPayload": {
+      "type": "object",
+      "required": ["key_version", "algorithm", "iv", "ciphertext", "tag"],
+      "additionalProperties": false,
+      "description": "AES-256-GCM encrypted content. Decrypted plaintext is a UTF-8 JSON string containing { meta, posts }.",
+      "properties": {
+        "key_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Identifies which stream key was used; matches key_version in the key-distribution file"
+        },
+        "algorithm": {
+          "type": "string",
+          "const": "aes-256-gcm"
+        },
+        "iv": {
+          "$ref": "#/definitions/base64url",
+          "description": "base64url-encoded 12-byte AES-GCM nonce"
+        },
+        "ciphertext": {
+          "$ref": "#/definitions/base64url",
+          "description": "base64url-encoded AES-256-GCM ciphertext (without auth tag)"
+        },
+        "tag": {
+          "$ref": "#/definitions/base64url",
+          "description": "base64url-encoded 16-byte AES-GCM authentication tag"
+        }
+      }
+    }
+  }
+}

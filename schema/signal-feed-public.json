@@ -1,0 +1,178 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ansybl.org/schemas/signal-feed-public.json",
+  "title": "Signal Feed (Public — with Identity Keys)",
+  "description": "Public Signal feed with optional identity keys and stream registry for the Ansybl security system",
+  "type": "object",
+  "required": ["ansybl", "type", "meta", "posts"],
+  "additionalProperties": false,
+  "properties": {
+    "ansybl": { "type": "string", "const": "1.0" },
+    "type":   { "type": "string", "const": "signal-feed" },
+    "encrypted": { "type": "boolean", "const": false },
+    "updated_at": { "$ref": "#/definitions/iso8601" },
+    "sig":       { "type": "string", "description": "base64url Ed25519 signature over sig_input" },
+    "sig_input": { "type": "string", "description": "Canonical string that was signed" },
+    "meta": {
+      "type": "object",
+      "required": ["author", "handle", "feed_url"],
+      "additionalProperties": false,
+      "properties": {
+        "author":   { "type": "string", "minLength": 1, "maxLength": 100 },
+        "handle":   { "type": "string", "pattern": "^@[a-zA-Z0-9_.-]+$" },
+        "bio":      { "type": ["string", "null"], "maxLength": 500 },
+        "avatar":   { "type": ["string", "null"], "format": "uri", "pattern": "^https?://" },
+        "feed_url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+        "follows": {
+          "type": "array",
+          "items": { "type": "string", "format": "uri", "pattern": "^https?://" },
+          "uniqueItems": true,
+          "default": []
+        },
+        "keys": { "$ref": "#/definitions/identityKeys" },
+        "previous_keys": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/revokedKeySet" },
+          "description": "Prior keypairs retained for reference after rotation"
+        },
+        "streams": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/streamRef" },
+          "description": "Registry of streams (public and encrypted) published by this identity"
+        }
+      }
+    },
+    "posts": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/post" }
+    }
+  },
+  "definitions": {
+    "iso8601": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "base64url": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "base64url-encoded bytes (no padding)"
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "SHA-256 fingerprint of raw public key bytes"
+    },
+    "publicKeyInfo": {
+      "type": "object",
+      "required": ["algorithm", "public_key", "fingerprint"],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm":   { "type": "string" },
+        "public_key":  { "$ref": "#/definitions/base64url" },
+        "fingerprint": { "$ref": "#/definitions/fingerprint" }
+      }
+    },
+    "identityKeys": {
+      "type": "object",
+      "required": ["encryption", "signing"],
+      "additionalProperties": false,
+      "properties": {
+        "encryption": {
+          "allOf": [{ "$ref": "#/definitions/publicKeyInfo" }],
+          "properties": { "algorithm": { "const": "x25519" } }
+        },
+        "signing": {
+          "allOf": [{ "$ref": "#/definitions/publicKeyInfo" }],
+          "properties": { "algorithm": { "const": "ed25519" } }
+        }
+      }
+    },
+    "revokedKeySet": {
+      "type": "object",
+      "required": ["keys", "revoked_at"],
+      "additionalProperties": false,
+      "properties": {
+        "keys":       { "$ref": "#/definitions/identityKeys" },
+        "revoked_at": { "$ref": "#/definitions/iso8601" }
+      }
+    },
+    "streamRef": {
+      "type": "object",
+      "required": ["id", "url", "encrypted", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "id":        { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" },
+        "url":       { "type": "string", "format": "uri", "pattern": "^https?://" },
+        "encrypted": { "type": "boolean" },
+        "label":     { "type": "string", "maxLength": 100 },
+        "keys_url":  { "type": "string", "format": "uri", "pattern": "^https?://" }
+      },
+      "if":   { "properties": { "encrypted": { "const": true } } },
+      "then": { "required": ["keys_url"] }
+    },
+    "guid": {
+      "type": "string", "minLength": 1, "maxLength": 128
+    },
+    "tagList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 50, "pattern": "^[a-zA-Z0-9_-]+$" },
+      "maxItems": 10,
+      "uniqueItems": true
+    },
+    "boost_ref": {
+      "type": "object",
+      "required": ["guid", "feed_url"],
+      "additionalProperties": false,
+      "properties": {
+        "guid":     { "$ref": "#/definitions/guid" },
+        "feed_url": { "type": "string", "format": "uri", "pattern": "^https?://" }
+      }
+    },
+    "post": {
+      "type": "object",
+      "required": ["guid", "type", "created_at"],
+      "additionalProperties": false,
+      "properties": {
+        "guid":       { "$ref": "#/definitions/guid" },
+        "type":       { "type": "string", "enum": ["short_text", "reply", "boost", "link", "key_grant"] },
+        "content":    { "type": ["string", "null"] },
+        "url":        { "type": ["string", "null"], "format": "uri", "pattern": "^https?://" },
+        "created_at": { "$ref": "#/definitions/iso8601" },
+        "tags":       { "oneOf": [{ "$ref": "#/definitions/tagList" }, { "type": "null" }] },
+        "reply_to":   { "type": ["string", "null"] },
+        "boost_of":   { "oneOf": [{ "$ref": "#/definitions/boost_ref" }, { "type": "null" }] },
+        "key_grant": {
+          "type": ["object", "null"],
+          "description": "Key grant announcement post (key_grant type only)",
+          "properties": {
+            "stream_id":        { "type": "string" },
+            "recipient_handle": { "type": "string" },
+            "keys_url":         { "type": "string", "format": "uri" }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if":   { "properties": { "type": { "const": "short_text" } } },
+          "then": { "required": ["content"], "properties": { "content": { "type": "string", "minLength": 1, "maxLength": 280 } } }
+        },
+        {
+          "if":   { "properties": { "type": { "const": "reply" } } },
+          "then": { "required": ["content", "reply_to"], "properties": { "content": { "type": "string", "minLength": 1, "maxLength": 280 }, "reply_to": { "type": "string" } } }
+        },
+        {
+          "if":   { "properties": { "type": { "const": "boost" } } },
+          "then": { "required": ["boost_of"], "properties": { "boost_of": { "$ref": "#/definitions/boost_ref" } } }
+        },
+        {
+          "if":   { "properties": { "type": { "const": "link" } } },
+          "then": { "required": ["content", "url"], "properties": { "content": { "type": "string", "minLength": 1, "maxLength": 280 }, "url": { "type": "string" } } }
+        },
+        {
+          "if":   { "properties": { "type": { "const": "key_grant" } } },
+          "then": { "required": ["key_grant"], "properties": { "key_grant": { "type": "object" } } }
+        }
+      ]
+    }
+  }
+}

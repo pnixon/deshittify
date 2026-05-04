@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ansybl.org/schemas/key-distribution.json",
+  "title": "Key Distribution File",
+  "description": "Grants stream key access to one or more recipients via ECIES (X25519 + HKDF-SHA256 + AES-256-GCM). Hosted alongside the encrypted stream file. Signed by the stream owner's Ed25519 key.",
+  "type": "object",
+  "required": ["ansybl", "type", "stream_id", "stream_url", "owner_fingerprint", "key_version", "valid_from", "grants", "sig", "sig_input"],
+  "additionalProperties": false,
+  "properties": {
+    "ansybl": { "type": "string", "const": "1.0" },
+    "type":   { "type": "string", "const": "key-distribution" },
+    "stream_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]+$"
+    },
+    "stream_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://",
+      "description": "Public URL of the encrypted stream file this key distribution covers"
+    },
+    "owner_fingerprint": { "$ref": "#/definitions/fingerprint" },
+    "key_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Must match the key_version in the encrypted stream payload"
+    },
+    "valid_from": {
+      "$ref": "#/definitions/iso8601",
+      "description": "When this key version became active"
+    },
+    "grants": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/grant" },
+      "description": "One entry per authorized recipient"
+    },
+    "sig": {
+      "$ref": "#/definitions/base64url",
+      "description": "Ed25519 signature by stream owner"
+    },
+    "sig_input": {
+      "type": "string",
+      "description": "stream_id|owner_fingerprint|key_version|valid_from|sha256(<hex of sha256(grants_json)>)"
+    }
+  },
+  "definitions": {
+    "iso8601": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "base64url": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "grant": {
+      "type": "object",
+      "required": ["recipient_fingerprint", "kem", "ephemeral_public_key", "encrypted_stream_key", "granted_at"],
+      "additionalProperties": false,
+      "description": "ECIES-encapsulated stream key for one recipient. encrypted_stream_key is base64url(iv[12] || ciphertext[32] || tag[16]) = 60 bytes total.",
+      "properties": {
+        "recipient_fingerprint": {
+          "$ref": "#/definitions/fingerprint",
+          "description": "SHA-256 fingerprint of the recipient's X25519 encryption public key"
+        },
+        "kem": {
+          "type": "string",
+          "const": "x25519-hkdf-sha256-aes256gcm",
+          "description": "Key encapsulation mechanism identifier"
+        },
+        "ephemeral_public_key": {
+          "$ref": "#/definitions/base64url",
+          "description": "base64url-encoded 32-byte X25519 ephemeral public key used for ECDH"
+        },
+        "encrypted_stream_key": {
+          "$ref": "#/definitions/base64url",
+          "description": "base64url(iv[12] || AES-256-GCM(stream_key)[32] || tag[16]) — 60 bytes total"
+        },
+        "granted_at": {
+          "$ref": "#/definitions/iso8601"
+        }
+      }
+    }
+  }
+}
