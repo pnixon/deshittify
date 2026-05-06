@@ -127,6 +127,51 @@
       border: 1px solid var(--locked);
       opacity: 0.8;
     }
+    .post.encrypted-card.unlocked {
+      border-color: var(--boost);
+      opacity: 1;
+    }
+
+    /* Highlight class for feed selection */
+    .post.highlight {
+      border: 1px solid var(--accent);
+      box-shadow: 0 0 10px rgba(124, 106, 255, 0.3);
+    }
+    .post.dimmed {
+      opacity: 0.3;
+    }
+
+    .encrypted-stream-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(224, 123, 57, 0.06);
+      border-radius: 6px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .encrypted-stream-info.decrypted {
+      background: rgba(58, 158, 110, 0.08);
+    }
+    .encrypted-stream-info .cipher-tag {
+      font-family: monospace;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: rgba(224, 123, 57, 0.12);
+      color: var(--locked);
+    }
+    .encrypted-stream-info.decrypted .cipher-tag {
+      background: rgba(58, 158, 110, 0.12);
+      color: var(--boost);
+    }
+    .stream-post-count {
+      margin-left: auto;
+      font-weight: 600;
+      color: var(--boost);
+    }
 
     .post-header {
       display: flex;
@@ -233,6 +278,18 @@
       cursor: pointer;
     }
     .feed-pill button.remove:hover { color: #f66; }
+    .feed-pill.selected {
+      background: rgba(124, 106, 255, 0.2);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .feed-pill {
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .feed-pill:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
 
     /* ─── Unlock modal ──────────────────────────────────────────────────────── */
     .modal-overlay {
@@ -257,10 +314,147 @@
     .modal .error { color: #f66; font-size: 12px; min-height: 16px; margin-bottom: 10px; }
     .modal .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 
+    /* ─── Source viewer panel ──────────────────────────────────────────────── */
+    .source-panel {
+      position: fixed;
+      top: 0; right: 0;
+      width: min(560px, 100vw);
+      height: 100vh;
+      background: rgba(18, 18, 18, 0.97);
+      backdrop-filter: blur(16px);
+      border-left: 1px solid var(--border);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .source-panel.open { transform: translateX(0); }
+
+    .source-panel-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .source-panel-header h2 {
+      font-size: 14px;
+      font-weight: 600;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .source-panel-header h2 .proto-badge {
+      font-size: 10px;
+      font-weight: 500;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(124, 106, 255, 0.15);
+      color: var(--accent);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .source-panel-header button.close-source {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 18px;
+      width: 30px; height: 30px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .source-panel-header button.close-source:hover {
+      border-color: var(--accent); color: var(--text);
+    }
+    .source-copy-btn {
+      font-size: 12px !important;
+      padding: 4px 10px !important;
+    }
+    .source-copy-btn.copied {
+      background: var(--boost) !important;
+    }
+
+    .source-panel-body {
+      flex: 1;
+      overflow: auto;
+      padding: 0;
+    }
+    .source-panel-body pre {
+      margin: 0;
+      padding: 16px;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre;
+      overflow-x: auto;
+      color: var(--text);
+      tab-size: 2;
+    }
+
+    /* JSON syntax colors */
+    .json-key    { color: #7c6aff; }
+    .json-string { color: #a8d8a8; }
+    .json-number { color: #e8c07a; }
+    .json-bool   { color: #e07b39; }
+    .json-null   { color: #666; font-style: italic; }
+
+    .source-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 199;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .source-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Source button on posts */
+    .post-source-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: monospace;
+      padding: 2px 6px;
+      cursor: pointer;
+      border-radius: 4px;
+      opacity: 0;
+      transition: opacity 0.15s, color 0.15s;
+    }
+    .post:hover .post-source-btn,
+    .post-source-btn:focus { opacity: 1; }
+    .post-source-btn:hover { color: var(--accent); background: rgba(124, 106, 255, 0.08); }
+
+    /* Source button on feed pills */
+    .feed-pill .source-pill-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: monospace;
+      font-size: 12px;
+      padding: 0 2px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .feed-pill .source-pill-btn:hover { color: var(--accent); }
+
     @media (max-width: 480px) {
       .post.reply { margin-left: 1rem; }
       header { padding: 10px 12px; }
       main { padding: 10px; }
+      .source-panel { width: 100vw; }
+      .post-source-btn { opacity: 0.5; }
     }
   </style>
 </head>
@@ -293,6 +487,19 @@
       <button class="ghost" id="unlockCancelBtn">Cancel</button>
       <button id="unlockSubmitBtn">Decrypt</button>
     </div>
+  </div>
+</div>
+
+<!-- Source viewer panel -->
+<div class="source-overlay" id="sourceOverlay"></div>
+<div class="source-panel" id="sourcePanel">
+  <div class="source-panel-header">
+    <h2><span id="sourcePanelTitle">Source</span> <span class="proto-badge">ANSYBL 1.0</span></h2>
+    <button class="source-copy-btn ghost" id="sourceCopyBtn">Copy</button>
+    <button class="close-source" id="sourceCloseBtn">×</button>
+  </div>
+  <div class="source-panel-body">
+    <pre><code id="sourceCode"></code></pre>
   </div>
 </div>
 
@@ -400,12 +607,15 @@
     const isUnlocked = feedEntry.decryptedPosts != null;
 
     const article = document.createElement('article');
-    article.className = 'post encrypted-card';
+    article.className = 'post encrypted-card' + (isUnlocked ? ' unlocked' : '');
 
     const hdr = document.createElement('div');
     hdr.className = 'post-header';
 
-    const av = avatarEl(null, !isUnlocked);
+    const av = avatarEl(
+      isUnlocked ? { meta: feedEntry.decryptedMeta } : null,
+      !isUnlocked
+    );
     hdr.appendChild(av);
 
     const ab = document.createElement('div');
@@ -423,35 +633,76 @@
     ab.appendChild(nm); ab.appendChild(hn);
     hdr.appendChild(ab);
 
+    // Unlock / Lock toggle button
     const btn = document.createElement('button');
     btn.className = 'lock-btn' + (isUnlocked ? ' unlocked' : '');
     btn.textContent = isUnlocked ? '🔓 Unlocked' : '🔑 Unlock';
-    if (!isUnlocked) {
-      btn.addEventListener('click', () => openUnlockModal(feedEntry));
-    }
+    btn.addEventListener('click', () => {
+      if (isUnlocked) {
+        // Re-lock: clear decrypted data and session key
+        feedEntry.decryptedPosts = null;
+        feedEntry.decryptedMeta  = null;
+        sessionKeys.delete(feedEntry.url);
+        renderFeedList();
+        render();
+      } else {
+        openUnlockModal(feedEntry);
+      }
+    });
     hdr.appendChild(btn);
+
+    // Source view button for encrypted data
+    const srcBtn = document.createElement('button');
+    srcBtn.className = 'post-source-btn';
+    srcBtn.textContent = '{ }';
+    srcBtn.title = isUnlocked ? 'View decrypted source' : 'View encrypted envelope';
+    srcBtn.style.opacity = '1';
+    srcBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isUnlocked) {
+        openSourcePanel(
+          { meta: feedEntry.decryptedMeta, posts: feedEntry.decryptedPosts },
+          `${feedEntry.decryptedMeta?.handle ?? data.stream_id} — Decrypted`
+        );
+      } else {
+        openSourcePanel(data, `Encrypted: ${data.stream_id}`);
+      }
+    });
+    hdr.appendChild(srcBtn);
     article.appendChild(hdr);
 
-    if (!isUnlocked) {
-      const c = document.createElement('div');
-      c.className = 'post-content';
-      c.style.color = 'var(--muted)';
-      c.style.fontStyle = 'italic';
-      c.textContent = `Key version ${data.payload?.key_version ?? '?'} · AES-256-GCM`;
-      article.appendChild(c);
+    // Info strip
+    const info = document.createElement('div');
+    info.className = 'encrypted-stream-info' + (isUnlocked ? ' decrypted' : '');
+    const cipher = document.createElement('span');
+    cipher.className = 'cipher-tag';
+    cipher.textContent = `AES-256-GCM v${data.payload?.key_version ?? '?'}`;
+    info.appendChild(cipher);
+
+    if (isUnlocked) {
+      const count = document.createElement('span');
+      count.className = 'stream-post-count';
+      count.textContent = `${feedEntry.decryptedPosts.length} post${feedEntry.decryptedPosts.length !== 1 ? 's' : ''} decrypted`;
+      info.appendChild(count);
+    } else {
+      const hint = document.createElement('span');
+      hint.textContent = `stream: ${data.stream_id} · ${data.owner_fingerprint?.slice(0, 16)}…`;
+      info.appendChild(hint);
     }
+    article.appendChild(info);
 
     return article;
   }
 
   // ─── Post rendering ──────────────────────────────────────────────────────────
 
-  function buildPost(post, feed, allPosts) {
+  function buildPost(post, feed, allPosts, feedUrl) {
     const article = document.createElement('article');
     article.className = 'post';
     if (post.type === 'reply') article.classList.add('reply');
     if (post.type === 'boost') article.classList.add('boost');
     article.dataset.guid = post.guid;
+    article.dataset.feedUrl = feedUrl;
 
     if (post.type === 'boost') {
       const label = document.createElement('div');
@@ -495,6 +746,16 @@
       t.textContent = relTime(post.created_at);
       t.title = post.created_at;
       hdr.appendChild(t);
+
+      const srcBtn = document.createElement('button');
+      srcBtn.className = 'post-source-btn';
+      srcBtn.textContent = '{ }';
+      srcBtn.title = 'View source JSON';
+      srcBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openSourcePanel(post, `Post ${post.guid.slice(0, 8)}`);
+      });
+      hdr.appendChild(srcBtn);
       article.appendChild(hdr);
 
       if (post.content) {
@@ -542,10 +803,10 @@
         // Encrypted feed — inject decrypted posts if available
         if (f.decryptedPosts) {
           const meta = f.decryptedMeta ?? f.data;
-          for (const p of f.decryptedPosts) allPosts.push({ post: p, feed: { meta } });
+          for (const p of f.decryptedPosts) allPosts.push({ post: p, feed: { meta }, feedUrl: f.url });
         }
       } else {
-        for (const p of (f.data.posts ?? [])) allPosts.push({ post: p, feed: f.data });
+        for (const p of (f.data.posts ?? [])) allPosts.push({ post: p, feed: f.data, feedUrl: f.url });
       }
     }
 
@@ -567,29 +828,33 @@
     // Inject encrypted-stream placeholder cards at the top
     for (const f of feeds) {
       if (f.data.encrypted) {
-        timeline.appendChild(buildEncryptedCard(f));
+        const card = buildEncryptedCard(f);
+        card.dataset.feedUrl = f.url;
+        timeline.appendChild(card);
       }
     }
 
     // Render sorted plaintext posts with reply threading
     const rendered = new Set();
-    for (const { post, feed } of sorted) {
+    for (const { post, feed, feedUrl } of sorted) {
       if (rendered.has(post.guid)) continue;
       if (post.type !== 'reply') {
-        timeline.appendChild(buildPost(post, feed, sorted));
+        timeline.appendChild(buildPost(post, feed, sorted, feedUrl));
         rendered.add(post.guid);
         for (const r of sorted) {
           if (r.post.reply_to === post.guid && !rendered.has(r.post.guid)) {
-            timeline.appendChild(buildPost(r.post, r.feed, sorted));
+            timeline.appendChild(buildPost(r.post, r.feed, sorted, r.feedUrl));
             rendered.add(r.post.guid);
           }
         }
       } else if (!sorted.some(e => e.post.guid === post.reply_to)) {
-        timeline.appendChild(buildPost(post, feed, sorted));
+        timeline.appendChild(buildPost(post, feed, sorted, feedUrl));
         rendered.add(post.guid);
       }
     }
   }
+
+  let selectedFeedUrl = null;
 
   function renderFeedList() {
     const list = document.getElementById('feedList');
@@ -603,10 +868,57 @@
 
       const pill = document.createElement('div');
       pill.className = 'feed-pill' + (encrypted ? ' encrypted-pill' : '');
+      if (selectedFeedUrl === url) {
+        pill.classList.add('selected');
+      }
+
+      pill.addEventListener('click', (e) => {
+        // Don't select if clicking a button inside the pill
+        if (e.target.tagName.toLowerCase() === 'button') return;
+        
+        if (selectedFeedUrl === url) {
+          selectedFeedUrl = null; // deselect
+        } else {
+          selectedFeedUrl = url;
+        }
+        renderFeedList();
+        
+        // Highlight logic
+        const posts = document.querySelectorAll('.post');
+        if (selectedFeedUrl) {
+           posts.forEach(p => {
+               if(p.dataset.feedUrl === selectedFeedUrl) {
+                   p.classList.add('highlight');
+                   p.classList.remove('dimmed');
+               } else {
+                   p.classList.remove('highlight');
+                   p.classList.add('dimmed');
+               }
+           });
+        } else {
+            posts.forEach(p => {
+                p.classList.remove('highlight', 'dimmed');
+            });
+        }
+      });
+
       const label = document.createElement('span');
       try { label.textContent = (encrypted ? '🔒 ' : '') + new URL(url).hostname; }
       catch { label.textContent = url; }
       pill.appendChild(label);
+
+      // Source view button
+      if (f?.data) {
+        const srcBtn = document.createElement('button');
+        srcBtn.className = 'source-pill-btn';
+        srcBtn.textContent = '{ }';
+        srcBtn.title = 'View feed source';
+        srcBtn.addEventListener('click', () => {
+          const feedAuthor = f.data?.meta?.handle || f.data?.meta?.author || 'Feed';
+          openSourcePanel(f.data, `${feedAuthor} — Full Feed`);
+        });
+        pill.appendChild(srcBtn);
+      }
 
       const rm = document.createElement('button');
       rm.className = 'remove';
@@ -632,9 +944,13 @@
 
     desc.textContent = `Stream: ${feedEntry.data.stream_id} · Key version ${feedEntry.data.payload?.key_version ?? '?'}`;
     errEl.textContent = '';
+    
+    // Auto-fill key if it's the inner-circle feed
+    const DEMO_KEY = 'Q-OGfI3Z6jEUx423r1Klmjt3cXVcfKoOkoFp4PBsljc';
+    
     input.value = sessionKeys.has(feedEntry.url)
       ? '[key cached — paste a new one to replace]'
-      : '';
+      : (feedEntry.data.stream_id === 'inner-circle' ? DEMO_KEY : '');
 
     overlay.classList.remove('hidden');
     input.focus();
@@ -769,6 +1085,60 @@
     el.textContent   = msg;
   }
 
+  // ─── Source viewer ──────────────────────────────────────────────────────────
+
+  let _rawSourceText = '';
+
+  function syntaxHighlight(json) {
+    const str = typeof json === 'string' ? json : JSON.stringify(json, null, 2);
+    return str
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/("(?:\\.|[^"\\])*")\s*:/g, '<span class="json-key">$1</span>:')
+      .replace(/:\s*("(?:\\.|[^"\\])*")/g, ': <span class="json-string">$1</span>')
+      .replace(/:\s*(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g, ': <span class="json-number">$1</span>')
+      .replace(/:\s*(true|false)/g, ': <span class="json-bool">$1</span>')
+      .replace(/:\s*(null)/g, ': <span class="json-null">$1</span>');
+  }
+
+  function openSourcePanel(data, title) {
+    const panel   = document.getElementById('sourcePanel');
+    const overlay = document.getElementById('sourceOverlay');
+    const code    = document.getElementById('sourceCode');
+    const titleEl = document.getElementById('sourcePanelTitle');
+    const copyBtn = document.getElementById('sourceCopyBtn');
+
+    _rawSourceText = JSON.stringify(data, null, 2);
+    code.innerHTML = syntaxHighlight(_rawSourceText);
+    titleEl.textContent = title || 'Source';
+    copyBtn.textContent = 'Copy';
+    copyBtn.classList.remove('copied');
+
+    panel.classList.add('open');
+    overlay.classList.add('open');
+  }
+
+  function closeSourcePanel() {
+    document.getElementById('sourcePanel').classList.remove('open');
+    document.getElementById('sourceOverlay').classList.remove('open');
+    _rawSourceText = '';
+  }
+
+  document.getElementById('sourceCloseBtn').addEventListener('click', closeSourcePanel);
+  document.getElementById('sourceOverlay').addEventListener('click', closeSourcePanel);
+  document.getElementById('sourceCopyBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText(_rawSourceText).then(() => {
+      const btn = document.getElementById('sourceCopyBtn');
+      btn.textContent = 'Copied ✓';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('sourcePanel').classList.contains('open')) {
+      closeSourcePanel();
+    }
+  });
+
   // ─── Wire up controls ────────────────────────────────────────────────────────
 
   document.getElementById('addBtn').addEventListener('click', () => {
@@ -785,9 +1155,29 @@
 
   // ─── Bootstrap ───────────────────────────────────────────────────────────────
 
+  // Auto-detect base URL for relative feed paths
+  const BASE_URL = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '');
+
+  // Default feeds to load on first visit (multi-stream demo)
+  const DEFAULT_FEEDS = [
+    BASE_URL + '/feeds/pete.json',
+    BASE_URL + '/feeds/dana.json',
+    BASE_URL + '/feeds/dana-inner-circle.json'
+  ];
+
   loadUrls();
-  renderFeedList();
-  if (feedUrls.length) refresh();
+
+  // On first visit (no saved feeds), auto-add all default feeds
+  if (!feedUrls.length) {
+    (async () => {
+      for (const feedUrl of DEFAULT_FEEDS) {
+        await addFeed(feedUrl);
+      }
+    })();
+  } else {
+    renderFeedList();
+    refresh();
+  }
 })();
 </script>
 </body>
