@@ -10,6 +10,8 @@
 
 - **[ANSYBL-CHUNK](ANSYBL-CHUNK.md)** — Chunked Feeds. Manifest, head, NDJSON chunks, hash chaining, sealing, index, redaction, differential retrieval, and caching.
 
+- **[ANSYBL-LIST](ANSYBL-LIST.md)** — Feed Lists. Signed lists of feeds: a publisher's follows, curated collections, and aggregators that offer one subscription covering many feeds.
+
 - **[ANSYBL-PM](ANSYBL-PM.md)** — Private Messaging. Key bundles (§2, needed by every publisher), sealed envelopes, recipient scanning, channels and key trees, restricted audiences, cold contact, and retention.
 
 ### Supporting

@@ -12,7 +12,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { blake3 } from '@noble/hashes/blake3';
 import {
-  Publisher, ZERO_HASH, canonicalize, hashHex, objectHash, signingBytes,
+  Publisher, ZERO_HASH, canonicalize, hashHex, identityFromSeed, objectHash, signingBytes,
 } from './ansybl11.js';
 
 // RFC 8032 §7.1, TEST 1. Its public key is d75a9801…511a.
@@ -93,7 +93,22 @@ export function buildExample() {
     _client: 'make-example.js',
   }), '2026-08-14T10:00:00Z');
 
-  return { pub, files: pub.files('2026-08-14T10:00:00Z') };
+  // Feed lists (ANSYBL-LIST). The sources are other identities; their feeds are not part of the example.
+  const source = (label, host, title) => {
+    const { fingerprint } = identityFromSeed(Buffer.from(blake3(Buffer.from(label))));
+    return { fingerprint, feed_root: `https://${host}/feeds/${fingerprint.slice(3)}`, ...(title ? { title } : {}) };
+  };
+  const other = source('ansybl example source: other', 'other.example', 'Other Example');
+  const games = source('ansybl example source: games', 'games.example');
+  pub.lists.set('follows', { title: 'Who I follow', sources: [other, { ...games, feeds: ['posts'] }] });
+  // An aggregator-style list served at an unguessable address, e.g. one person's timeline.
+  const unlistedList = pub.signList({
+    title: 'Timeline for one reader',
+    description: 'Everything this reader follows, as one subscription.',
+    sources: [other, games, { fingerprint: pub.identity.fingerprint, feed_root: pub.feedRoot }],
+  }, '2026-08-14T10:00:00Z', { unlisted: true });
+
+  return { pub, files: pub.files('2026-08-14T10:00:00Z'), unlistedList };
 }
 
 /** Test vectors: the pieces an implementation can check one at a time. */
@@ -144,13 +159,14 @@ export function buildVectors(pub) {
 
 async function main() {
   const out = resolve(import.meta.dirname, '..', '..', 'examples', '1.1');
-  const { pub, files } = buildExample();
+  const { pub, files, unlistedList } = buildExample();
   const root = join(out, 'feeds', pub.identity.fingerprint.slice(3));
   await rm(join(out, 'feeds'), { recursive: true, force: true });
   for (const [path, bytes] of files) {
     await mkdir(dirname(join(root, path)), { recursive: true });
     await writeFile(join(root, path), bytes);
   }
+  await writeFile(join(out, 'unlisted-list.ansybl'), JSON.stringify(unlistedList, null, 2) + '\n');
   await writeFile(join(out, 'test-vectors.json'), JSON.stringify(buildVectors(pub), null, 2) + '\n');
   console.log(`wrote ${files.size} files under ${root}`);
 }

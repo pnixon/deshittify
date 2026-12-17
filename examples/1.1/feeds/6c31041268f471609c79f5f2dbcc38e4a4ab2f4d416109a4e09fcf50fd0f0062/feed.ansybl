@@ -6,6 +6,9 @@
   "feeds": [
     "posts"
   ],
+  "lists": [
+    "follows"
+  ],
   "title": "Field Notes",
   "description": "An example Ansybl 1.1 feed. Every signature and hash in it is real.",
   "home_page_url": "https://example.com",
@@ -15,5 +18,5 @@
     "url": "https://example.com/about"
   },
   "updated_at": "2026-08-14T10:00:00Z",
-  "signature": "ed25519:TMqfzUtm5EHCbyULr0Y4inkLs4MagD+pWvWkpV8XAYqa57HuPpk1W/Rf235Oz8RVjAFUDR4jqneNML6kysfdBg=="
+  "signature": "ed25519:DuD03+t+lCjl9FRZPFrRu4EHTA5TDTr1JKPmn9uN7NtAFDYHGkvGX7JtfdHTOpFb97bxpu6wqWJ0T/5iJSLqDQ=="
 }

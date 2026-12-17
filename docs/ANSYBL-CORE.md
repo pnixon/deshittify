@@ -21,6 +21,7 @@ appear to disagree with this document, this document governs.
 | **ANSYBL-CORE** (this) | Encodings, canonical JSON, signatures, hashes, identity, entry shape, type registry, discovery, moving | Anything |
 | [ANSYBL-CHUNK](ANSYBL-CHUNK.md) | Feed layout: manifest, head, chunks, index, hash chain, sealing, redaction, retrieval, caching | A publisher or a reader |
 | [ANSYBL-PM](ANSYBL-PM.md) | Key bundles, sealed envelopes, private feeds, channels, restricted audiences, cold contact | Key bundles (everyone), or encrypted content |
+| [ANSYBL-LIST](ANSYBL-LIST.md) | Feed lists: follows, curated collections, aggregators | Follow lists or an aggregator |
 | [Implementer's guide](IMPLEMENTING.md) | Step-by-step checklists and a worked example | Your first implementation |
 | [`schema/ansybl-1.1.schema.json`](../schema/ansybl-1.1.schema.json) | JSON Schema for every 1.1 object | A validator |
 | [`examples/1.1/`](../examples/1.1/) | A complete signed example feed with test vectors | Tests |
@@ -198,6 +199,7 @@ segment of the feed root they fetched.
 {feed_root}/{type}/head.ansybl       head               ANSYBL-CHUNK §4
 {feed_root}/{type}/index.ansybl      index              ANSYBL-CHUNK §7
 {feed_root}/{type}/chunk/{seq}.ansybl  chunk            ANSYBL-CHUNK §5
+{feed_root}/lists/{name}.ansybl      feed list          ANSYBL-LIST §3
 ```
 
 `{type}` is a feed type from §6.2. `{seq}` is the chunk number, decimal,
@@ -220,6 +222,7 @@ which keep the 1.0 item shape and have no `type` (§7.2).
 | `chunk_index` | `{type}/index.ansybl` | ANSYBL-CHUNK §7 |
 | `chunk_header` | First line of a chunk | ANSYBL-CHUNK §5.1 |
 | `chunk_seal` | Last line of a sealed chunk | ANSYBL-CHUNK §5.3 |
+| `feed_list` | `lists/{name}.ansybl`, or an unlisted address | ANSYBL-LIST §2 |
 | *(none)* | Entry: a content item | §7.2 |
 | `redaction` | Entry: soft redaction (tombstone) | ANSYBL-CHUNK §9.1 |
 | `redacted` | Entry: the placeholder left by a hard redaction | ANSYBL-CHUNK §9.2 |
@@ -249,13 +252,13 @@ A publisher MUST NOT publish a feed type whose entry format is not yet
 specified. Until `replies` is specified, a public reply is a content item in
 `posts` with `in_reply_to` set, as in 1.0.
 
-### 6.3 Reserved file names
+### 6.3 Lists and reserved file names
 
-`follows.ansybl` (a publisher's follow list) and `blocks.ansybl` are named by
-the whitepaper but not yet specified. Implementations MUST NOT publish files
-with these names until they are; an implementation that needs a follow list
-now SHOULD publish it under an extension name (for example `_follows.ansybl`)
-so it cannot collide with the future definition.
+Feed lists, including a publisher's follow list at `lists/follows.ansybl`, are
+defined by [ANSYBL-LIST](ANSYBL-LIST.md).
+
+`blocks.ansybl`, named by the whitepaper, is reserved and not yet specified.
+Implementations MUST NOT publish a file with that name until it is.
 
 ---
 
@@ -323,7 +326,7 @@ Every other entry is a control entry: it has a `type` (§6.1) and a
 
 | Object | Media type |
 |---|---|
-| Manifest, key bundle, head, index | `application/ansybl+json` |
+| Manifest, key bundle, head, index, feed list | `application/ansybl+json` |
 | Chunk | `application/x-ndjson` |
 
 Readers MUST NOT rely on `Content-Type` to decide how to parse an object; the
@@ -474,7 +477,8 @@ An implementation MUST NOT invent a format for one under the reserved name.
 
 | Item | Mentioned in | Status |
 |---|---|---|
-| `follows.ansybl`, `blocks.ansybl` | Whitepaper §09, §10 | Reserved (§6.3) |
+| `blocks.ansybl` | Whitepaper §10 | Reserved (§6.3) |
+| Encrypted feed lists | ANSYBL-LIST §7 | Open |
 | `replies`, `likes`, `boosts` entry formats | ANSYBL-CHUNK §1.1 | Reserved (§6.2) |
 | `channel_key` plaintext format | ANSYBL-PM §7.2, §7.3.4 | Open; channel mode is not implementable until defined |
 | Drop blinded address, drop authentication challenge | ANSYBL-PM §9 | Open; cold contact is not implementable until defined |

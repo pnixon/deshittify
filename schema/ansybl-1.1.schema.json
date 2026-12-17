@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://ansybl.org/schema/1.1",
   "title": "Ansybl 1.1 objects",
-  "description": "Validates any single Ansybl 1.1 JSON document or chunk line, chosen by its `type` (an object with no `type` is a content item). To check a specific kind, validate against #/definitions/<name>, e.g. feed_manifest, key_bundle, feed_head, chunk_index, chunk_header, chunk_seal, posts_entry, private_entry. Signatures, hashes, and the chain are not checked by a schema; see schema/v1.1/ for a reference checker. Normative rules: docs/ANSYBL-CORE.md.",
+  "description": "Validates any single Ansybl 1.1 JSON document or chunk line, chosen by its `type` (an object with no `type` is a content item). To check a specific kind, validate against #/definitions/<name>, e.g. feed_manifest, key_bundle, feed_list, feed_head, chunk_index, chunk_header, chunk_seal, posts_entry, private_entry. Signatures, hashes, and the chain are not checked by a schema; see schema/v1.1/ for a reference checker. Normative rules: docs/ANSYBL-CORE.md.",
   "type": "object",
   "if": {
     "properties": {
@@ -25,6 +25,7 @@
               "chunk_seal",
               "envelope",
               "feed_head",
+              "feed_list",
               "feed_manifest",
               "key_bundle",
               "moved",
@@ -56,6 +57,18 @@
         },
         "then": {
           "$ref": "#/definitions/key_bundle"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "feed_list"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/feed_list"
         }
       },
       {
@@ -345,6 +358,13 @@
         "moved_to": {
           "$ref": "#/definitions/https_url"
         },
+        "lists": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/list_name"
+          },
+          "uniqueItems": true
+        },
         "updated_at": {
           "$ref": "#/definitions/timestamp"
         },
@@ -359,6 +379,110 @@
         }
       },
       "description": "feed.ansybl (ANSYBL-CHUNK §3)"
+    },
+    "list_name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "ANSYBL-LIST §3.1"
+    },
+    "list_source": {
+      "type": "object",
+      "required": [
+        "fingerprint",
+        "feed_root"
+      ],
+      "properties": {
+        "fingerprint": {
+          "$ref": "#/definitions/b3"
+        },
+        "feed_root": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://.*/[0-9a-f]{64}$",
+          "description": "A feed root, ending with the fingerprint's 64 hex digits (ANSYBL-CORE §5)"
+        },
+        "feeds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/feed_type"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "A listed feed (ANSYBL-LIST §2.1)"
+    },
+    "feed_list": {
+      "type": "object",
+      "required": [
+        "version",
+        "type",
+        "fingerprint",
+        "publisher",
+        "title",
+        "sources",
+        "updated_at",
+        "signature"
+      ],
+      "properties": {
+        "version": {
+          "const": "https://ansybl.org/version/1.1"
+        },
+        "type": {
+          "const": "feed_list"
+        },
+        "fingerprint": {
+          "$ref": "#/definitions/b3"
+        },
+        "publisher": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://.*/[0-9a-f]{64}$",
+          "description": "A feed root, ending with the fingerprint's 64 hex digits (ANSYBL-CORE §5)"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "unlisted": {
+          "type": "boolean"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/list_source"
+          }
+        },
+        "updated_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "A feed list (ANSYBL-LIST §2)"
     },
     "kem_key": {
       "type": "object",

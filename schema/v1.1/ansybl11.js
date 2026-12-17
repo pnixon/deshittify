@@ -155,6 +155,23 @@ export class Publisher {
     this.kemKeys = kemKeys ?? [];
     this.kemSeed = kemSeed;
     this.feeds = new Map(); // type -> { chunks: [{ header, entries: [], seal }], total, tip, rewrites: [] }
+    this.lists = new Map(); // name -> { title, description?, sources } (public lists, ANSYBL-LIST §3.1)
+  }
+
+  /**
+   * A signed feed list (ANSYBL-LIST §2). `fields` holds title, sources, and
+   * optionally description; pass unlisted for a list served at a private address.
+   */
+  signList(fields, at, { unlisted = false } = {}) {
+    return signObject({
+      version: VERSION,
+      type: 'feed_list',
+      fingerprint: this.identity.fingerprint,
+      publisher: this.feedRoot,
+      ...fields,
+      ...(unlisted ? { unlisted: true } : {}),
+      updated_at: at,
+    }, this.identity);
   }
 
   createFeed(type, at) {
@@ -238,6 +255,7 @@ export class Publisher {
       fingerprint: this.identity.fingerprint,
       feed_root: this.feedRoot,
       feeds: [...this.feeds.keys()],
+      ...(this.lists.size ? { lists: [...this.lists.keys()] } : {}),
       ...this.manifestFields,
       updated_at: at,
     }, this.identity);
@@ -276,6 +294,7 @@ export class Publisher {
     const json = (o) => Buffer.from(JSON.stringify(o, null, 2) + '\n');
     out.set('feed.ansybl', json(this.manifest(at)));
     out.set('keys.ansybl', json(this.keyBundle(at)));
+    for (const [name, fields] of this.lists) out.set(`lists/${name}.ansybl`, json(this.signList(fields, at)));
     for (const [type, feed] of this.feeds) {
       const index = this.index(type, at);
       out.set(`${type}/index.ansybl`, json(index));
@@ -349,7 +368,17 @@ export async function checkFeedRoot(getFile, { expectedFingerprintHex, validate,
   else if (!needsKem && bundle.kem_keys?.length && !kemValid) warnings.push('keys.ansybl: no listed KEM key is currently valid');
   const ownManifest = `${manifest.feed_root}/feed.ansybl`;
 
-  // 2. Each feed type
+  // 2. Public feed lists (ANSYBL-LIST §3.1)
+  for (const name of manifest.lists ?? []) {
+    const path = `lists/${name}.ansybl`;
+    const list = await loadJson(path);
+    if (!list) continue;
+    for (const e of checkFeedList(list, bundle, { validate })) fail(path, e);
+    if (list.publisher !== manifest.feed_root) fail(path, 'publisher is not the feed root it is served under');
+    if (list.unlisted) fail(path, 'a list named in the manifest must not be unlisted');
+  }
+
+  // 3. Each feed type
   for (const type of manifest.feeds ?? []) {
     const head = await loadJson(`${type}/head.ansybl`);
     const index = await loadJson(`${type}/index.ansybl`);
@@ -450,4 +479,36 @@ export async function checkFeedRoot(getFile, { expectedFingerprintHex, validate,
   }
 
   return { ok: errors.length === 0, errors, warnings, stats };
+}
+
+/**
+ * Checks a feed list (ANSYBL-LIST §2, §5 step 1) against the key bundle found
+ * at its `publisher`. Returns a list of errors; empty means the list may be used.
+ */
+export function checkFeedList(list, bundle, { validate } = {}) {
+  const errors = [];
+  if (validate) {
+    for (const e of validate(list, 'feed_list')) errors.push(`schema: ${e}`);
+    for (const e of validate(bundle, 'key_bundle')) errors.push(`publisher's keys.ansybl: schema: ${e}`);
+  }
+  if (checkSignature(bundle, bundle.identity) !== 'ok') errors.push("publisher's key bundle signature does not verify");
+  let fingerprint;
+  try { fingerprint = hashHex(decodePrefixed(bundle.identity, 'ed25519', 32)); } catch (e) { errors.push(`publisher's identity: ${e.message}`); }
+  if (fingerprint && (bundle.fingerprint !== fingerprint || list.fingerprint !== fingerprint)) {
+    errors.push("fingerprint is not the publisher's");
+  }
+  if (typeof list.publisher !== 'string' || !list.publisher.endsWith('/' + String(list.fingerprint).slice(3))) {
+    errors.push('publisher does not end with the fingerprint hex');
+  }
+  const sig = checkSignature(list, bundle.identity);
+  if (sig !== 'ok') errors.push(sig === 'malformed' ? 'malformed signature' : 'signature does not verify');
+  const seen = new Set();
+  for (const [i, source] of (list.sources ?? []).entries()) {
+    if (seen.has(source.fingerprint)) errors.push(`sources[${i}]: fingerprint listed twice`);
+    seen.add(source.fingerprint);
+    if (typeof source.feed_root !== 'string' || !source.feed_root.endsWith('/' + String(source.fingerprint).slice(3))) {
+      errors.push(`sources[${i}]: feed_root does not end with its fingerprint hex`);
+    }
+  }
+  return errors;
 }

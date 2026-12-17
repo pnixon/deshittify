@@ -10,7 +10,9 @@ byte for byte. It changes ANSYBL-CHUNK, ANSYBL-PM, and the whitepaper, and adds:
   Schema for every 1.1 object;
 - [`schema/v1.1/`](../schema/v1.1/): reference publisher and checker;
 - [`examples/1.1/`](../examples/1.1/): a signed example feed and test vectors;
-- [IMPLEMENTING](IMPLEMENTING.md): an implementer's guide.
+- [IMPLEMENTING](IMPLEMENTING.md): an implementer's guide;
+- [ANSYBL-LIST](ANSYBL-LIST.md): feed lists, defining the whitepaper's
+  follow list and giving aggregators a format (§2 S18).
 
 Each change below is one of four kinds:
 
@@ -64,6 +66,7 @@ Each change below is one of four kinds:
 | S15 | Stale caches: a 60-second head and a 60-second chunk can disagree, which the drafts would report as an integrity failure | A chunk shorter than `head.open_bytes` is a stale cache, retried later | CHUNK §8.1 |
 | S16 | guid syntax beyond "sortable" | 1–64 of `[0-9A-Za-z_-]`, strictly increasing as byte strings; ULID recommended | CORE §3.4 |
 | S17 | Unknown members and unknown entry types | `_` extensions are ignored by readers; unknown entry types are verified, chained, and skipped | CORE §2, §6.1 |
+| S18 | The whitepaper's `follows.ansybl` was named but undefined, and there was no way to offer one subscription covering many feeds (an aggregator) | ANSYBL-LIST: a signed `feed_list` naming sources by fingerprint and feed root. Lists reference feeds rather than copying entries, so every entry is still verified against its own author's key, and redactions and moves at a source reach readers directly. Public lists live at `lists/{name}.ansybl` and are named in the manifest; `lists/follows.ansybl` is the follow list; unlisted lists can be served at a private address and must not be called private, since they are not encrypted. Per-entry curation is left to the future `boosts` type | ANSYBL-LIST |
 
 ## 3. Relaxed
 
@@ -90,7 +93,7 @@ valid KEM key could never decrypt an envelope anyway.
 - One signing rule, stated once (CORE §4.2), instead of a sentence in each
   section.
 - The whitepaper is marked informative; the three specifications are normative.
-- Reserved but undefined names (`follows.ansybl`, `blocks.ansybl`, the
+- Reserved but undefined names (`blocks.ansybl`, the
   `replies`, `likes`, and `boosts` entry formats, `channel_key`, drop
   addressing) are listed in CORE Appendix B, so implementers know not to guess.
 - 1.0 errata are recorded (CORE A.3): the unverifiable feed-level signature,

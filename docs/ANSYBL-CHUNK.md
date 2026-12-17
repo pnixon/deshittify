@@ -128,6 +128,7 @@ digits, and `feed_root` ends with all 64.)
 | `language` | MAY | As in 1.0: `en` or `en-US`. |
 | `author` | MAY | Display information: `name` (MUST, 1–100 characters), `url`, `avatar`. No key. |
 | `moved_to` | MAY | URL of the manifest at a new location; the signed move record (ANSYBL-CORE §9). |
+| `lists` | MAY | Names of the publisher's public feed lists, each served at `lists/{name}.ansybl` (ANSYBL-LIST §3.1). |
 
 The manifest MUST be signed by the identity key named in `keys.ansybl`. It
 SHOULD be served with `Cache-Control: public, max-age=3600`. It carries no
@@ -729,3 +730,4 @@ publication volume.
 | Tombstone redaction | Addition | §9.1 |
 | Hard redaction placeholder and rewrite records | Addition | §9.2 |
 | Signed move record (`moved_to` in the manifest, `moved` entry) | Addition | §3, ANSYBL-CORE §9 |
+| Feed lists named in the manifest (`lists`) | Addition | §3, ANSYBL-LIST |

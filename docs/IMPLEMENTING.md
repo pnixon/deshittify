@@ -145,7 +145,15 @@ fields (CORE A.2) and do not cover `guid` or `prev`.
   a seal), every chunk after it, and the new open chunk.
 - **Changed `index_tip`**: fetch the index and check `rewrites` (CHUNK §9.2).
 
-### 3.3 What to show the user
+### 3.3 Lists and aggregators
+
+To subscribe to a feed list ([ANSYBL-LIST](ANSYBL-LIST.md)): verify the list
+with the key bundle at its `publisher`, then subscribe to each source as above,
+also confirming that each source's fingerprint is the one the list gives.
+Merge entries by timestamp, attribute each to its own source, and re-fetch the
+list at least daily.
+
+### 3.4 What to show the user
 
 | Event | Meaning | Show as |
 |---|---|---|
@@ -156,6 +164,7 @@ fields (CORE A.2) and do not cover `guid` or `prev`.
 | `redacted` placeholder | Content removed by a rewrite | Removed content |
 | Bad base64 or wrong key length | Malformed feed | Malformed, not "bad signature" |
 | `moved` entry, `moved_to`, `superseded_by` | Move or rotation | Follow it as CORE §9 allows; tell the user, rotation especially |
+| List source whose fingerprint doesn't match | Host serving someone else's feed | Skip that source; report it |
 
 ---
 

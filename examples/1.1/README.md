@@ -20,6 +20,8 @@ feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062/
   posts/index.ansybl          index listing chunk 0 (ANSYBL-CHUNK §7)
   posts/chunk/000000.ansybl   sealed: header, 3 items, seal
   posts/chunk/000001.ansybl   open: header, an item, a tombstone for it, a reply
+  lists/follows.ansybl        public feed list: who this publisher follows (ANSYBL-LIST §3.1)
+unlisted-list.ansybl          an unlisted, aggregator-style list: one reader's timeline (ANSYBL-LIST §3.2)
 test-vectors.json             the values below, for unit tests
 ```
 
@@ -48,11 +50,15 @@ drop, so it needs no encryption keys (ANSYBL-PM §2.3).
 | `first_entry` | The first entry without its signature; `signing_input`, the exact string signed; the `signature`; the canonical `line`; and its `line_hash` |
 | `second_entry_prev` | The second entry's `prev`, which must equal `first_entry.line_hash` |
 
+The listed sources are other identities whose feeds are not part of the
+example, so the lists can be verified but their sources cannot be fetched.
+
 ## Checking it
 
 ```bash
 cd ../../schema && npm install
 node v1.1/check.js ../examples/1.1/feeds/*
+node v1.1/check.js --list ../examples/1.1/unlisted-list.ansybl --keys ../examples/1.1/feeds/*/keys.ansybl
 ```
 
 ## Other files in `examples/`

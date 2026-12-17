@@ -10,6 +10,7 @@ Ansybl is a decentralized social content publishing protocol. Authors publish si
 - [Core](docs/ANSYBL-CORE.md) — encodings, signing, hashing, identity, entries
 - [Chunked Feeds](docs/ANSYBL-CHUNK.md) — the 1.1 feed layout
 - [Private Messaging](docs/ANSYBL-PM.md) — key bundles and encrypted envelopes
+- [Feed Lists](docs/ANSYBL-LIST.md) — follows, curated collections, and aggregators
 - [Whitepaper](docs/whitepaper.html) — motivation and design rationale (informative)
 - [Documentation index](docs/README.md) — schemas, test vectors, revision notes
 

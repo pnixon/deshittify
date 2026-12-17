@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
-  canonicalize, checkFeedRoot, checkSignature, chunkPath, objectHash, Publisher, ZERO_HASH,
+  canonicalize, checkFeedList, checkFeedRoot, checkSignature, chunkPath, objectHash, Publisher, ZERO_HASH,
 } from '../v1.1/ansybl11.js';
 import { buildExample, buildVectors, exampleUlid } from '../v1.1/make-example.js';
 import { x25519PublicFromSeed } from '../v1.1/ansybl11.js';
@@ -43,6 +43,8 @@ test('the committed example and test vectors match the generator', async () => {
   }
   const vectors = JSON.parse(await readFile(join(EXAMPLE, 'test-vectors.json'), 'utf8'));
   assert.deepEqual(vectors, JSON.parse(JSON.stringify(buildVectors(pub))));
+  const unlisted = JSON.parse(await readFile(join(EXAMPLE, 'unlisted-list.ansybl'), 'utf8'));
+  assert.deepEqual(unlisted, buildExample().unlistedList);
 });
 
 test('test vectors agree with known values', async () => {
@@ -217,4 +219,43 @@ test('nothing may follow a move, and the move must match the manifest', async ()
   pub.append('posts', { guid: exampleUlid('2026-03-05T00:00:00Z', 'late'), id: 'https://e.example/late', url: 'https://e.example/late', date_published: '2026-03-05T00:00:00Z', content_text: 'too late' }, '2026-03-05T00:00:00Z');
   ({ errors } = await check(pub.files('2026-03-05T00:00:00Z')));
   assert.ok(errors.some((e) => e.includes('entry after the move')), errors.join('\n'));
+});
+
+test('feed lists: the example lists verify (ANSYBL-LIST)', () => {
+  const { pub, unlistedList } = buildExample();
+  const bundle = pub.keyBundle('2026-08-14T10:00:00Z');
+  assert.deepEqual(checkFeedList(pub.signList(pub.lists.get('follows'), '2026-08-14T10:00:00Z'), bundle, { validate }), []);
+  assert.deepEqual(checkFeedList(unlistedList, bundle, { validate }), []);
+});
+
+test('feed lists: tampering, a wrong publisher, and bad sources are caught', () => {
+  const { pub, unlistedList } = buildExample();
+  const bundle = pub.keyBundle('2026-08-14T10:00:00Z');
+  const has = (errors, text) => assert.ok(errors.some((e) => e.includes(text)), errors.join('\n'));
+
+  // A source swapped in after signing
+  const swapped = { ...unlistedList, sources: [...unlistedList.sources.slice(1)] };
+  has(checkFeedList(swapped, bundle, { validate }), 'signature does not verify');
+
+  // Signed by someone else, claiming to be this publisher
+  const impostor = new Publisher({ seed: Buffer.alloc(32, 8), feedRoot: pub.feedRoot, manifest: { title: 'x' } });
+  has(checkFeedList(impostor.signList({ title: 'Fake', sources: [] }, '2026-08-14T10:00:00Z'), bundle, { validate }), "fingerprint is not the publisher's");
+
+  // The same fingerprint twice, and a feed_root that belongs to another identity
+  const [a, b] = unlistedList.sources;
+  const bad = pub.signList({ title: 'Bad', sources: [a, a, { ...b, feed_root: a.feed_root }] }, '2026-08-14T10:00:00Z');
+  const errors = checkFeedList(bad, bundle, { validate });
+  has(errors, 'fingerprint listed twice');
+  has(errors, 'feed_root does not end with its fingerprint hex');
+});
+
+test('feed lists: the manifest may name only public lists that exist', async () => {
+  const { pub, files } = buildExample();
+  const missing = new Map(files);
+  missing.delete('lists/follows.ansybl');
+  assert.ok((await check(missing)).errors.some((e) => e.startsWith('lists/follows.ansybl: missing')));
+
+  const unlisted = pub.signList(pub.lists.get('follows'), '2026-08-14T10:00:00Z', { unlisted: true });
+  const withUnlisted = new Map(files).set('lists/follows.ansybl', Buffer.from(JSON.stringify(unlisted)));
+  assert.ok((await check(withUnlisted)).errors.some((e) => e.includes('must not be unlisted')));
 });

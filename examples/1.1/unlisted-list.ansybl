@@ -1,0 +1,26 @@
+{
+  "version": "https://ansybl.org/version/1.1",
+  "type": "feed_list",
+  "fingerprint": "b3:6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+  "publisher": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+  "title": "Timeline for one reader",
+  "description": "Everything this reader follows, as one subscription.",
+  "sources": [
+    {
+      "fingerprint": "b3:57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+      "feed_root": "https://other.example/feeds/57023b18f25be759cb396631540e9bf4e9f235ecc59c1eab1032439e2b263c50",
+      "title": "Other Example"
+    },
+    {
+      "fingerprint": "b3:c82459170a09030ae1d302f3c68b08497b081f97f70f4a67c1fbe671b2a9589a",
+      "feed_root": "https://games.example/feeds/c82459170a09030ae1d302f3c68b08497b081f97f70f4a67c1fbe671b2a9589a"
+    },
+    {
+      "fingerprint": "b3:6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+      "feed_root": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062"
+    }
+  ],
+  "unlisted": true,
+  "updated_at": "2026-08-14T10:00:00Z",
+  "signature": "ed25519:CAQCRnPFZ2G0xctznE241xPj+GV+sxAVlKlQztMOn0X0w9ehxsT+On3uYO/8C40agN8jORBWR7Ars6Fap3DBCA=="
+}

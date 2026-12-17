@@ -371,7 +371,7 @@
     <span><b>Authors</b> Pete Nixon, Matt</span>
     <span><b>License</b> MIT</span>
     <span><b>Repository</b> <a href="https://github.com/pnixon/deshittify">github.com/pnixon/deshittify</a></span>
-    <span><b>Status</b> Informative. The normative rules are in <a href="ANSYBL-CORE.md">ANSYBL-CORE</a>, <a href="ANSYBL-CHUNK.md">ANSYBL-CHUNK</a>, and <a href="ANSYBL-PM.md">ANSYBL-PM</a>.</span>
+    <span><b>Status</b> Informative. The normative rules are in <a href="ANSYBL-CORE.md">ANSYBL-CORE</a>, <a href="ANSYBL-CHUNK.md">ANSYBL-CHUNK</a>, <a href="ANSYBL-PM.md">ANSYBL-PM</a>, and <a href="ANSYBL-LIST.md">ANSYBL-LIST</a>.</span>
   </div>
 </header>
 
@@ -645,7 +645,7 @@
     <p>Static files solve publishing and destroy discovery. Ansybl treats discovery as an explicitly optional layer with several independent mechanisms, so no single one becomes a chokepoint.</p>
 
     <h3>The social graph is a feed</h3>
-    <p>Following lists live in the publisher's own signed <code>follows.ansybl</code>, not in a service's database. Any index's copy is a cache, rebuildable and discardable. This is what allows the graph to travel with a user during migration, and it removes the last irreplaceable social data from any central store.</p>
+    <p>Following lists live in the publisher's own signed <code>lists/follows.ansybl</code> (ANSYBL-LIST), not in a service's database. Any index's copy is a cache, rebuildable and discardable. This is what allows the graph to travel with a user during migration, and it removes the last irreplaceable social data from any central store. The same signed list format serves curated collections and aggregators: a list names feeds rather than copying them, so every entry a reader sees is still verified against its own author's key.</p>
 
     <h3>Tags, webrings, and IndieWeb primitives</h3>
     <p>Items carry ordered tags, where the first is weighted far above the second, so a publisher declares what a post <em>is</em> before what it merely touches — resisting the tag-stuffing that degrades discovery where all tags count equally. A registry component implements webrings with health monitoring and tag search: modest, curated, human-scale, cheap to run and hard to spam at small scale. Rather than inventing notification and identity resolution, Ansybl adopts Webmention and WebFinger, both of which have deployed implementations, and the latter of which is what makes ActivityPub interoperation tractable.</p>
@@ -855,6 +855,7 @@
       <li>Ansybl. <em>ANSYBL-CORE: Encodings, Signing, and Entries</em>, 1.1 draft.</li>
       <li>Ansybl. <em>ANSYBL-CHUNK: Chunked Feeds</em>, draft revision 2.</li>
       <li>Ansybl. <em>ANSYBL-PM: Private Messaging</em>, draft revision 2.</li>
+      <li>Ansybl. <em>ANSYBL-LIST: Feed Lists</em>, draft revision 1.</li>
       <li>Ansybl reference implementation. <a href="https://github.com/pnixon/deshittify">github.com/pnixon/deshittify</a></li>
     </ol>
   </div>
