@@ -1,0 +1,19 @@
+{
+  "version": "https://ansybl.org/version/1.1",
+  "type": "feed_manifest",
+  "fingerprint": "b3:6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+  "feed_root": "https://example.com/feeds/6c31041268f471609c79f5f2dbcc38e4a4ab2f4d416109a4e09fcf50fd0f0062",
+  "feeds": [
+    "posts"
+  ],
+  "title": "Field Notes",
+  "description": "An example Ansybl 1.1 feed. Every signature and hash in it is real.",
+  "home_page_url": "https://example.com",
+  "language": "en",
+  "author": {
+    "name": "A. Publisher",
+    "url": "https://example.com/about"
+  },
+  "updated_at": "2026-08-14T10:00:00Z",
+  "signature": "ed25519:TMqfzUtm5EHCbyULr0Y4inkLs4MagD+pWvWkpV8XAYqa57HuPpk1W/Rf235Oz8RVjAFUDR4jqneNML6kysfdBg=="
+}

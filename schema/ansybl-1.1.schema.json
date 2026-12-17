@@ -1,0 +1,1523 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ansybl.org/schema/1.1",
+  "title": "Ansybl 1.1 objects",
+  "description": "Validates any single Ansybl 1.1 JSON document or chunk line, chosen by its `type` (an object with no `type` is a content item). To check a specific kind, validate against #/definitions/<name>, e.g. feed_manifest, key_bundle, feed_head, chunk_index, chunk_header, chunk_seal, posts_entry, private_entry. Signatures, hashes, and the chain are not checked by a schema; see schema/v1.1/ for a reference checker. Normative rules: docs/ANSYBL-CORE.md.",
+  "type": "object",
+  "if": {
+    "properties": {
+      "type": {}
+    },
+    "required": [
+      "type"
+    ]
+  },
+  "then": {
+    "allOf": [
+      {
+        "properties": {
+          "type": {
+            "enum": [
+              "channel_message",
+              "channel_rekey",
+              "chunk_header",
+              "chunk_index",
+              "chunk_seal",
+              "envelope",
+              "feed_head",
+              "feed_manifest",
+              "key_bundle",
+              "moved",
+              "redacted",
+              "redaction"
+            ]
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "feed_manifest"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/feed_manifest"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "key_bundle"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/key_bundle"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "feed_head"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/feed_head"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "chunk_index"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/chunk_index"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "chunk_header"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/chunk_header"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "chunk_seal"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/chunk_seal"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "redaction"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/redaction"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "redacted"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/redacted"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "moved"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/moved"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "envelope"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/envelope"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "channel_message"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/channel_message"
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "channel_rekey"
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/definitions/channel_rekey"
+        }
+      }
+    ]
+  },
+  "else": {
+    "$ref": "#/definitions/item"
+  },
+  "definitions": {
+    "ed25519_key": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$",
+      "description": "Raw 32-byte Ed25519 public key, standard base64 (ANSYBL-CORE §3.1)"
+    },
+    "ed25519_sig": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9+/]{85}[AQgw]==$",
+      "description": "64-byte Ed25519 signature, standard base64 (ANSYBL-CORE §3.1)"
+    },
+    "x25519_key": {
+      "type": "string",
+      "pattern": "^x25519:[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$",
+      "description": "Raw 32-byte X25519 public key, standard base64 (ANSYBL-CORE §3.1)"
+    },
+    "b3": {
+      "type": "string",
+      "pattern": "^b3:[0-9a-f]{64}$",
+      "description": "BLAKE3-256 hash, lowercase hex (ANSYBL-CORE §3.1)"
+    },
+    "base64": {
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+      "description": "Standard base64 with padding"
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{16}$",
+      "description": "96-bit AES-GCM nonce, base64"
+    },
+    "wrapped_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{64}$",
+      "description": "32-byte key plus 16-byte GCM tag, base64"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "RFC 3339 date-time in UTC (ANSYBL-CORE §3.3)"
+    },
+    "guid": {
+      "type": "string",
+      "pattern": "^[0-9A-Za-z_-]{1,64}$",
+      "description": "ANSYBL-CORE §3.4"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "https_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "feed_type": {
+      "enum": [
+        "posts",
+        "replies",
+        "likes",
+        "boosts",
+        "private"
+      ],
+      "description": "ANSYBL-CORE §6.2"
+    },
+    "channel_id": {
+      "type": "string",
+      "pattern": "^c:[0-9a-f]{32}$",
+      "description": "ANSYBL-PM §7.2"
+    },
+    "display_author": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "url": {
+          "$ref": "#/definitions/https_url"
+        },
+        "avatar": {
+          "$ref": "#/definitions/https_url"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "Display information only; carries no key"
+    },
+    "feed_manifest": {
+      "type": "object",
+      "required": [
+        "version",
+        "type",
+        "fingerprint",
+        "title",
+        "feed_root",
+        "feeds",
+        "updated_at",
+        "signature"
+      ],
+      "properties": {
+        "version": {
+          "const": "https://ansybl.org/version/1.1"
+        },
+        "type": {
+          "const": "feed_manifest"
+        },
+        "fingerprint": {
+          "$ref": "#/definitions/b3"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "home_page_url": {
+          "$ref": "#/definitions/https_url"
+        },
+        "feed_root": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://.*/[0-9a-f]{64}$",
+          "description": "Ends with the fingerprint's 64 hex digits (ANSYBL-CORE §5)"
+        },
+        "icon": {
+          "$ref": "#/definitions/https_url"
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+          "description": "Language code (ISO 639-1 with optional region)"
+        },
+        "author": {
+          "$ref": "#/definitions/display_author"
+        },
+        "feeds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/feed_type"
+          },
+          "uniqueItems": true
+        },
+        "moved_to": {
+          "$ref": "#/definitions/https_url"
+        },
+        "updated_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "feed.ansybl (ANSYBL-CHUNK §3)"
+    },
+    "kem_key": {
+      "type": "object",
+      "required": [
+        "id",
+        "key",
+        "valid_from",
+        "valid_until"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "key": {
+          "$ref": "#/definitions/x25519_key"
+        },
+        "valid_from": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "valid_until": {
+          "$ref": "#/definitions/timestamp"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      }
+    },
+    "key_bundle": {
+      "type": "object",
+      "required": [
+        "version",
+        "type",
+        "identity",
+        "fingerprint",
+        "issued_at",
+        "signature"
+      ],
+      "properties": {
+        "version": {
+          "const": "https://ansybl.org/version/1.1"
+        },
+        "type": {
+          "const": "key_bundle"
+        },
+        "identity": {
+          "$ref": "#/definitions/ed25519_key"
+        },
+        "fingerprint": {
+          "$ref": "#/definitions/b3"
+        },
+        "kem_keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/kem_key"
+          },
+          "description": "Required, with a currently valid key, only for a publisher with a private feed or a drop (ANSYBL-PM §2.3)"
+        },
+        "drop": {
+          "$ref": "#/definitions/https_url"
+        },
+        "drop_difficulty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "superseded_by": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/b3"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rotated_from": {
+          "$ref": "#/definitions/b3"
+        },
+        "issued_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "keys.ansybl (ANSYBL-PM §2.3)"
+    },
+    "feed_head": {
+      "type": "object",
+      "required": [
+        "type",
+        "feed",
+        "seq",
+        "open_bytes",
+        "open_count",
+        "total_count",
+        "tip",
+        "index_tip",
+        "updated_at",
+        "signature"
+      ],
+      "properties": {
+        "type": {
+          "const": "feed_head"
+        },
+        "feed": {
+          "$ref": "#/definitions/feed_type"
+        },
+        "seq": {
+          "$ref": "#/definitions/seq"
+        },
+        "open_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "open_count": {
+          "$ref": "#/definitions/count"
+        },
+        "total_count": {
+          "$ref": "#/definitions/count"
+        },
+        "tip": {
+          "$ref": "#/definitions/b3"
+        },
+        "index_tip": {
+          "$ref": "#/definitions/b3"
+        },
+        "updated_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "{type}/head.ansybl (ANSYBL-CHUNK §4)"
+    },
+    "index_chunk": {
+      "type": "object",
+      "required": [
+        "seq",
+        "count",
+        "bytes",
+        "first_guid",
+        "last_guid",
+        "first_ts",
+        "last_ts",
+        "tip"
+      ],
+      "properties": {
+        "seq": {
+          "$ref": "#/definitions/seq"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first_guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "last_guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "first_ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "tip": {
+          "$ref": "#/definitions/b3"
+        }
+      },
+      "additionalProperties": false
+    },
+    "rewrite_record": {
+      "type": "object",
+      "required": [
+        "from_seq",
+        "guids",
+        "rewritten_at"
+      ],
+      "properties": {
+        "from_seq": {
+          "$ref": "#/definitions/seq"
+        },
+        "guids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/guid"
+          },
+          "minItems": 1
+        },
+        "rewritten_at": {
+          "$ref": "#/definitions/timestamp"
+        }
+      },
+      "additionalProperties": false,
+      "description": "ANSYBL-CHUNK §9.2"
+    },
+    "chunk_index": {
+      "type": "object",
+      "required": [
+        "type",
+        "feed",
+        "chunks",
+        "updated_at",
+        "signature"
+      ],
+      "properties": {
+        "type": {
+          "const": "chunk_index"
+        },
+        "feed": {
+          "$ref": "#/definitions/feed_type"
+        },
+        "chunks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/index_chunk"
+          }
+        },
+        "rewrites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/rewrite_record"
+          }
+        },
+        "updated_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "{type}/index.ansybl (ANSYBL-CHUNK §7)"
+    },
+    "chunk_header": {
+      "type": "object",
+      "required": [
+        "type",
+        "feed",
+        "seq",
+        "prev_chunk_tip",
+        "created_at",
+        "signature"
+      ],
+      "properties": {
+        "type": {
+          "const": "chunk_header"
+        },
+        "feed": {
+          "$ref": "#/definitions/feed_type"
+        },
+        "seq": {
+          "$ref": "#/definitions/seq"
+        },
+        "prev_chunk_tip": {
+          "$ref": "#/definitions/b3"
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "First line of a chunk (ANSYBL-CHUNK §5.1)"
+    },
+    "chunk_seal": {
+      "type": "object",
+      "required": [
+        "type",
+        "seq",
+        "count",
+        "bytes",
+        "first_guid",
+        "last_guid",
+        "first_ts",
+        "last_ts",
+        "tip",
+        "sealed_at",
+        "signature"
+      ],
+      "properties": {
+        "type": {
+          "const": "chunk_seal"
+        },
+        "seq": {
+          "$ref": "#/definitions/seq"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first_guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "last_guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "first_ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "tip": {
+          "$ref": "#/definitions/b3"
+        },
+        "sealed_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "Last line of a sealed chunk (ANSYBL-CHUNK §5.3)"
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "guid",
+        "prev",
+        "id",
+        "url",
+        "date_published",
+        "signature"
+      ],
+      "properties": {
+        "guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "prev": {
+          "$ref": "#/definitions/b3"
+        },
+        "id": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Unique item identifier (HTTPS required)"
+        },
+        "uuid": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Optional UUID for item"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Item URL (HTTPS required)"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Item title"
+        },
+        "content_text": {
+          "type": "string",
+          "description": "Plain text content"
+        },
+        "content_html": {
+          "type": "string",
+          "description": "HTML content"
+        },
+        "content_markdown": {
+          "type": "string",
+          "description": "Markdown content"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Item summary"
+        },
+        "date_published": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Publication date in ISO 8601 format"
+        },
+        "date_modified": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Modification date in ISO 8601 format"
+        },
+        "author": {
+          "$ref": "#/definitions/item_author"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "maxLength": 50
+          },
+          "maxItems": 20,
+          "uniqueItems": true,
+          "description": "Content tags"
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/attachment"
+          }
+        },
+        "in_reply_to": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "URL of item being replied to"
+        },
+        "interactions": {
+          "$ref": "#/definitions/interactions",
+          "description": "SHOULD be omitted in 1.1 (ANSYBL-CORE §7.2)"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        },
+        "restricted": {
+          "type": "object",
+          "required": [
+            "channel",
+            "full_guid"
+          ],
+          "properties": {
+            "channel": {
+              "$ref": "#/definitions/channel_id"
+            },
+            "full_guid": {
+              "$ref": "#/definitions/guid"
+            },
+            "enroll_url": {
+              "$ref": "#/definitions/https_url"
+            }
+          },
+          "additionalProperties": false,
+          "patternProperties": {
+            "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+              "description": "Extension member (ANSYBL-CORE §2)"
+            }
+          },
+          "description": "Preview of restricted content (ANSYBL-PM §11.6)"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "content_text"
+          ]
+        },
+        {
+          "required": [
+            "content_html"
+          ]
+        },
+        {
+          "required": [
+            "content_markdown"
+          ]
+        }
+      ],
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension fields must start with underscore"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Content item in posts: an Ansybl 1.0 item plus guid and prev, signed whole (ANSYBL-CORE §7.2)"
+    },
+    "item_author": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Author name"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Author URL (HTTPS required)"
+        },
+        "avatar": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Author avatar URL (HTTPS required)"
+        },
+        "public_key": {
+          "$ref": "#/definitions/ed25519_key"
+        }
+      },
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension fields must start with underscore"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Display information; public_key is optional and ignored for verification (ANSYBL-CORE §4.3)"
+    },
+    "attachment": {
+      "type": "object",
+      "required": [
+        "url",
+        "mime_type"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "Attachment URL (HTTPS required)"
+        },
+        "mime_type": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9!#$&\\-\\^_]*\\/[a-zA-Z0-9][a-zA-Z0-9!#$&\\-\\^_]*$",
+          "description": "MIME type"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Attachment title"
+        },
+        "size_in_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "File size in bytes"
+        },
+        "duration_in_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Duration for audio/video"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Image/video width"
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Image/video height"
+        },
+        "alt_text": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Alternative text for accessibility"
+        },
+        "blurhash": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9#$%*+,-.:;=?@\\[\\]^_{|}~]+$",
+          "description": "BlurHash for progressive loading"
+        },
+        "data_uri": {
+          "type": "string",
+          "pattern": "^data:[a-zA-Z0-9][a-zA-Z0-9!#$&\\-\\^_]*\\/[a-zA-Z0-9][a-zA-Z0-9!#$&\\-\\^_]*;base64,",
+          "description": "Optional embedded data URI"
+        }
+      },
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension fields must start with underscore"
+        }
+      },
+      "additionalProperties": false
+    },
+    "interactions": {
+      "type": "object",
+      "required": [
+        "replies_count",
+        "likes_count",
+        "shares_count"
+      ],
+      "properties": {
+        "replies_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of replies"
+        },
+        "likes_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of likes"
+        },
+        "shares_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of shares"
+        },
+        "replies_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "URL to replies endpoint"
+        },
+        "likes_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "URL to likes endpoint"
+        },
+        "shares_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "URL to shares endpoint"
+        }
+      },
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension fields must start with underscore"
+        }
+      },
+      "additionalProperties": false
+    },
+    "redaction": {
+      "type": "object",
+      "required": [
+        "guid",
+        "type",
+        "target",
+        "created_at",
+        "prev",
+        "signature"
+      ],
+      "properties": {
+        "guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "type": {
+          "const": "redaction"
+        },
+        "target": {
+          "$ref": "#/definitions/guid"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "prev": {
+          "$ref": "#/definitions/b3"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "Soft redaction / tombstone (ANSYBL-CHUNK §9.1)"
+    },
+    "redacted": {
+      "type": "object",
+      "required": [
+        "guid",
+        "type",
+        "created_at",
+        "prev",
+        "signature"
+      ],
+      "properties": {
+        "guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "type": {
+          "const": "redacted"
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "prev": {
+          "$ref": "#/definitions/b3"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "Placeholder left by a hard redaction (ANSYBL-CHUNK §9.2)"
+    },
+    "moved": {
+      "type": "object",
+      "required": [
+        "guid",
+        "type",
+        "moved_to",
+        "created_at",
+        "prev",
+        "signature"
+      ],
+      "properties": {
+        "guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "type": {
+          "const": "moved"
+        },
+        "moved_to": {
+          "$ref": "#/definitions/https_url"
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "prev": {
+          "$ref": "#/definitions/b3"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "The feed has moved or its identity has rotated (ANSYBL-CORE §9.1)"
+    },
+    "recipient": {
+      "type": "object",
+      "required": [
+        "tag",
+        "wk",
+        "wn"
+      ],
+      "properties": {
+        "tag": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "wk": {
+          "$ref": "#/definitions/wrapped_key"
+        },
+        "wn": {
+          "$ref": "#/definitions/nonce"
+        }
+      },
+      "additionalProperties": false
+    },
+    "envelope": {
+      "type": "object",
+      "required": [
+        "guid",
+        "type",
+        "created_at",
+        "prev",
+        "epk",
+        "recipients",
+        "n",
+        "ct",
+        "signature"
+      ],
+      "properties": {
+        "guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "type": {
+          "const": "envelope"
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "prev": {
+          "$ref": "#/definitions/b3"
+        },
+        "epk": {
+          "$ref": "#/definitions/x25519_key"
+        },
+        "recipients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/recipient"
+          },
+          "minItems": 1,
+          "description": "Padded to 1, 2, 4, ... 512 entries (ANSYBL-PM §7.1)"
+        },
+        "n": {
+          "$ref": "#/definitions/nonce"
+        },
+        "ct": {
+          "$ref": "#/definitions/base64"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "Outbox-mode sealed envelope, a line in private (ANSYBL-PM §4)"
+    },
+    "drop_envelope": {
+      "type": "object",
+      "required": [
+        "type",
+        "created_at",
+        "epk",
+        "recipients",
+        "n",
+        "ct"
+      ],
+      "properties": {
+        "guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "type": {
+          "const": "envelope"
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "epk": {
+          "$ref": "#/definitions/x25519_key"
+        },
+        "recipients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/recipient"
+          },
+          "minItems": 1,
+          "description": "Padded to 1, 2, 4, ... 512 entries (ANSYBL-PM §7.1)"
+        },
+        "n": {
+          "$ref": "#/definitions/nonce"
+        },
+        "ct": {
+          "$ref": "#/definitions/base64"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "Drop-mode envelope: no outer signature, not in a chain (ANSYBL-PM §4.1)"
+    },
+    "channel_message": {
+      "type": "object",
+      "required": [
+        "guid",
+        "type",
+        "channel",
+        "epoch",
+        "created_at",
+        "prev",
+        "n",
+        "ct",
+        "signature"
+      ],
+      "properties": {
+        "guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "type": {
+          "const": "channel_message"
+        },
+        "channel": {
+          "$ref": "#/definitions/channel_id"
+        },
+        "epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "prev": {
+          "$ref": "#/definitions/b3"
+        },
+        "n": {
+          "$ref": "#/definitions/nonce"
+        },
+        "ct": {
+          "$ref": "#/definitions/base64"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "ANSYBL-PM §7.2"
+    },
+    "rekey_node": {
+      "type": "object",
+      "required": [
+        "idx",
+        "wrapped",
+        "nonces"
+      ],
+      "properties": {
+        "idx": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wrapped": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/wrapped_key"
+          },
+          "minItems": 1,
+          "maxItems": 2
+        },
+        "nonces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/nonce"
+          },
+          "minItems": 1,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false
+    },
+    "channel_rekey": {
+      "type": "object",
+      "required": [
+        "guid",
+        "type",
+        "channel",
+        "epoch",
+        "nodes",
+        "created_at",
+        "prev",
+        "signature"
+      ],
+      "properties": {
+        "guid": {
+          "$ref": "#/definitions/guid"
+        },
+        "type": {
+          "const": "channel_rekey"
+        },
+        "channel": {
+          "$ref": "#/definitions/channel_id"
+        },
+        "epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/rekey_node"
+          },
+          "minItems": 1
+        },
+        "created_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "prev": {
+          "$ref": "#/definitions/b3"
+        },
+        "signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "ANSYBL-PM §7.3.6"
+    },
+    "pm_plaintext": {
+      "type": "object",
+      "required": [
+        "sender",
+        "sender_fingerprint",
+        "sent_at"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "channel_key"
+          ],
+          "description": "Absent for an ordinary message; channel_key members not yet specified"
+        },
+        "sender": {
+          "$ref": "#/definitions/ed25519_key"
+        },
+        "sender_fingerprint": {
+          "$ref": "#/definitions/b3"
+        },
+        "sent_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "thread": {
+          "$ref": "#/definitions/guid"
+        },
+        "in_reply_to": {
+          "$ref": "#/definitions/guid"
+        },
+        "content_text": {
+          "type": "string"
+        },
+        "content_markdown": {
+          "type": "string"
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/attachment"
+          }
+        },
+        "pad": {
+          "type": "string",
+          "pattern": "^A*$"
+        },
+        "inner_signature": {
+          "$ref": "#/definitions/ed25519_sig"
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {
+        "^_[a-zA-Z][a-zA-Z0-9_]*$": {
+          "description": "Extension member (ANSYBL-CORE §2)"
+        }
+      },
+      "description": "Decrypted envelope body (ANSYBL-PM §5)"
+    },
+    "posts_entry": {
+      "description": "An entry line in posts: a content item, or a control entry with a type",
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {}
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "oneOf": [
+          {
+            "$ref": "#/definitions/redaction"
+          },
+          {
+            "$ref": "#/definitions/redacted"
+          },
+          {
+            "$ref": "#/definitions/moved"
+          }
+        ]
+      },
+      "else": {
+        "$ref": "#/definitions/item"
+      }
+    },
+    "private_entry": {
+      "description": "An entry line in private",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/envelope"
+        },
+        {
+          "$ref": "#/definitions/channel_message"
+        },
+        {
+          "$ref": "#/definitions/channel_rekey"
+        },
+        {
+          "$ref": "#/definitions/redaction"
+        },
+        {
+          "$ref": "#/definitions/redacted"
+        },
+        {
+          "$ref": "#/definitions/moved"
+        }
+      ]
+    },
+    "chunk_line": {
+      "description": "Any line of a posts or private chunk",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/chunk_header"
+        },
+        {
+          "$ref": "#/definitions/chunk_seal"
+        },
+        {
+          "$ref": "#/definitions/posts_entry"
+        },
+        {
+          "$ref": "#/definitions/private_entry"
+        }
+      ]
+    }
+  }
+}

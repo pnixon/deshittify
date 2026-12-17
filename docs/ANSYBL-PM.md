@@ -1,10 +1,16 @@
 # Ansybl Private Messaging
 
-**Specification ANSYBL-PM, version 1.0-draft**
-Status: Draft for review · Extends Ansybl 1.0 · Target: Ansybl 1.1
+**Specification ANSYBL-PM, draft revision 2 (2026-12-17)**
+Status: Draft for review · Extends Ansybl 1.0 · Part of Ansybl 1.1
 
 The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT,
 RECOMMENDED, MAY, and OPTIONAL are to be interpreted as described in RFC 2119.
+
+This document relies on [ANSYBL-CORE](ANSYBL-CORE.md) for value encodings,
+canonical form, signing, and hashing, and on [ANSYBL-CHUNK](ANSYBL-CHUNK.md) for
+the feed layout. **Every publisher needs §2 (key bundles)**; the rest of this
+document is needed only for encrypted content. Changes since revision 1 are
+listed in [REVISION-NOTES](REVISION-NOTES.md).
 
 ---
 
@@ -71,7 +77,7 @@ The bundle MUST be served with `Cache-Control: public, max-age=300` or less.
 {
   "version": "https://ansybl.org/version/1.1",
   "type": "key_bundle",
-  "identity": "ed25519:MCowBQYDK2VwAyEA...",
+  "identity": "ed25519:11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
   "fingerprint": "b3:9f2a4c1e...",
   "kem_keys": [
     {
@@ -89,7 +95,6 @@ The bundle MUST be served with `Cache-Control: public, max-age=300` or less.
   ],
   "drop": "https://drop.example.com/v1/9f2a4c1e...",
   "drop_difficulty": 20,
-  "superseded_by": null,
   "issued_at": "2026-08-01T00:00:00Z",
   "signature": "ed25519:..."
 }
@@ -97,13 +102,43 @@ The bundle MUST be served with `Cache-Control: public, max-age=300` or less.
 
 | Field | Req | Description |
 |---|---|---|
-| `identity` | MUST | Long-lived Ed25519 public key. The identity anchor. |
-| `fingerprint` | MUST | BLAKE3-256 of the raw identity key bytes, `b3:` prefixed, lowercase hex. |
-| `kem_keys` | MUST | Array of X25519 keys, newest first. At least one MUST be currently valid. |
+| `version` | MUST | `https://ansybl.org/version/1.1` |
+| `type` | MUST | `key_bundle` |
+| `identity` | MUST | Long-lived Ed25519 public key, `ed25519:` + base64 of the raw 32 bytes (ANSYBL-CORE §3.1). The identity anchor. |
+| `fingerprint` | MUST | BLAKE3-256 of the raw 32 identity key bytes, `b3:` prefixed, lowercase hex (ANSYBL-CORE §4.4). |
+| `kem_keys` | See below | Array of X25519 keys, newest first. |
+| `issued_at` | MUST | When this bundle was issued. |
 | `drop` | MAY | Cold-contact endpoint (§9). Absence means the publisher accepts no cold contact. |
 | `drop_difficulty` | MAY | Required proof-of-work difficulty in leading zero bits. Default 20. |
-| `superseded_by` | MAY | Identity rotation pointer (§2.6). |
-| `signature` | MUST | Ed25519 over the RFC 8785 canonical form of the document with `signature` removed, signed by `identity`. |
+| `superseded_by` | MAY | Fingerprint of the identity that replaces this one (§2.6). Absent, or `null`, when not superseded. |
+| `rotated_from` | MAY | Fingerprint of the identity this one replaces (§2.6). |
+| `signature` | MUST | Ed25519 over the RFC 8785 canonical form of the document with `signature` removed, signed by `identity` (ANSYBL-CORE §4.2). |
+
+Each `kem_keys` member has:
+
+| Field | Req | Description |
+|---|---|---|
+| `id` | MUST | Short label, unique within the bundle's history (e.g. `k12`). |
+| `key` | MUST | `x25519:` + base64 of the raw 32-byte public key. |
+| `valid_from` | MUST | Start of the validity window. |
+| `valid_until` | MUST | End of the validity window, exclusive. |
+
+A bundle's `identity` key, not any key carried elsewhere, verifies every signed
+object under the feed root (ANSYBL-CORE §4.3).
+
+**When KEM keys are required.** A publisher that serves a `private` feed or
+declares a `drop` MUST include `kem_keys` with at least one currently valid
+key. Any other publisher MAY omit `kem_keys` or leave it empty. An identity
+with no currently valid KEM key cannot receive envelopes: senders MUST NOT
+address one to it, and clients SHOULD show that it does not accept private
+messages.
+
+The reason: a KEM key exists only so that others can encrypt to its holder.
+A publisher that never reads private content would otherwise have to
+generate, store, and rotate private keys that are never used, which adds
+secrets to protect and nothing in exchange. Requiring keys only where they
+are used keeps a public-only publisher as simple as possible, and a publisher
+can add keys whenever it starts accepting private messages.
 
 ### 2.4 Medium-term KEM keys
 
@@ -152,6 +187,10 @@ Content signed under the old key remains verifiable under the old key. Clients
 MUST surface identity rotation to the user; it is exactly the event an attacker
 would forge if they could.
 
+A new identity has a new fingerprint, so its feeds live under a new feed root
+and start new chains. The old manifest's `moved_to` tells readers where the new
+root is (ANSYBL-CORE §9).
+
 ---
 
 ## 3. Cryptographic construction
@@ -197,6 +236,19 @@ wk_i     = HKDF-Expand(prk_i, "ansybl-pm-v1 wrap", 32)
 5. Wraps `CEK` under `wk_i` using AES-256-GCM with a fresh 96-bit nonce.
 6. Securely erases `esk` and `CEK`.
 
+Exact inputs, so that independent implementations agree byte for byte:
+
+- `epk_bytes` and `K_i` are the raw 32-byte X25519 public keys, not their
+  `x25519:` strings. `shared_i` is the raw 32-byte X25519 output; a sender MUST
+  abort if it is all zeros.
+- The HKDF info strings are the ASCII bytes shown, with no terminator.
+- Every AES-256-GCM operation in this document — the body, each key wrap,
+  channel messages, and rekey wraps — uses a fresh random 96-bit nonce, a
+  128-bit authentication tag appended to the ciphertext, and **empty associated
+  data**. Integrity of the envelope as a whole comes from its signature (§4.1).
+- The wrapped key is the 32-byte `CEK` encrypted under `wk_i`: 48 bytes with
+  its tag.
+
 The message body is encrypted **once**, regardless of recipient count. Only the
 wrapped key is per-recipient, at 48 bytes each.
 
@@ -205,12 +257,13 @@ wrapped key is per-recipient, at 48 bytes each.
 For each envelope, the recipient computes:
 
 ```
-shared = X25519(kem_private, envelope.epk)
-prk    = HKDF-Extract(salt = envelope.epk, ikm = shared)
+shared = X25519(kem_private, epk_bytes)
+prk    = HKDF-Extract(salt = epk_bytes, ikm = shared)
 tag    = HKDF-Expand(prk, "ansybl-pm-v1 tag", 16)
 ```
 
-and looks up `tag` in the envelope's recipient table. On a hit, it derives `wk`
+where `epk_bytes` is the raw 32 bytes of `envelope.epk`, and looks up `tag` in
+the envelope's recipient table. On a hit, it derives `wk`
 identically, unwraps `CEK`, and decrypts the body.
 
 This is one X25519 operation per envelope — approximately 60 μs — followed by a
@@ -244,7 +297,7 @@ envelope.
   "prev": "b3:7c1d9a...",
   "epk": "x25519:Ap9Km...",
   "recipients": [
-    { "tag": "9f2a4c1e8b3d5f70", "wk": "BASE64", "wn": "BASE64" }
+    { "tag": "9f2a4c1e8b3d5f7012ab34cd56ef7890", "wk": "BASE64", "wn": "BASE64" }
   ],
   "n": "BASE64",
   "ct": "BASE64",
@@ -254,12 +307,17 @@ envelope.
 
 | Field | Description |
 |---|---|
-| `guid` | Unique, sortable, monotonic per feed. |
-| `prev` | BLAKE3-256 of the preceding line's canonical bytes. Chains the chunk. |
-| `epk` | Ephemeral X25519 public key for this envelope. |
-| `recipients` | Table of `{tag, wrapped_key, wrap_nonce}`. Order MUST be randomized. |
-| `n` | AES-GCM nonce for the body. |
-| `ct` | Body ciphertext with appended GCM authentication tag. |
+| `guid` | Unique, sortable, monotonic per feed (ANSYBL-CORE §3.4). |
+| `type` | `envelope`. |
+| `created_at` | Send time. Selects the KEM key (§2.4, §3.4). |
+| `prev` | Line hash of the preceding entry (ANSYBL-CHUNK §6). |
+| `epk` | Ephemeral X25519 public key for this envelope, `x25519:` + base64. |
+| `recipients` | Table of `{tag, wk, wn}`. Order MUST be randomized. |
+| `recipients[].tag` | `tag_i`: 16 bytes as 32 lowercase hex digits. |
+| `recipients[].wk` | Wrapped key: base64 of 48 bytes (§3.3). |
+| `recipients[].wn` | Wrap nonce: base64 of 12 bytes. |
+| `n` | AES-GCM nonce for the body, base64 of 12 bytes. |
+| `ct` | Body ciphertext with appended GCM authentication tag, base64. |
 | `signature` | See §4.1. |
 
 Recipient order MUST be randomized per envelope. Stable ordering would leak
@@ -288,6 +346,9 @@ Clients MUST reject an outbox-mode envelope lacking an outer signature. Clients
 MUST reject a drop-mode envelope whose decrypted plaintext lacks a valid inner
 signature.
 
+A drop-mode envelope is not a line in any feed, so it also omits `prev`; its
+`guid` MAY be omitted.
+
 ---
 
 ## 5. Inner plaintext
@@ -296,7 +357,7 @@ The plaintext encrypted under `CEK` is an RFC 8785 canonical JSON document:
 
 ```json
 {
-  "sender": "ed25519:MCowBQ...",
+  "sender": "ed25519:11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
   "sender_fingerprint": "b3:9f2a4c1e...",
   "sent_at": "2026-08-14T10:00:00Z",
   "thread": "01J8XQ...",
@@ -312,12 +373,16 @@ The plaintext encrypted under `CEK` is an RFC 8785 canonical JSON document:
 `sender` and `sender_fingerprint` are REQUIRED and bind the message to an
 identity that the recipient can independently resolve.
 
+A plaintext MAY carry `type`. Absent, it is an ordinary message as above. The
+value `channel_key` is reserved for distributing channel keys (§7.2); its
+members are not yet specified (ANSYBL-CORE Appendix B).
+
 `inner_signature` is REQUIRED in drop mode and OPTIONAL in outbox mode, per §4.1.
 When present it is Ed25519 over the canonical plaintext with `inner_signature`
 and `pad` removed.
 
-`pad` is a base64 run of zero bytes used to reach a size class (§7). Clients MUST
-ignore its contents.
+`pad` is a string of `A` characters whose length is chosen so that the
+plaintext reaches a size class (§7.1). Clients MUST ignore its contents.
 
 Attachments follow the Ansybl 1.0 attachment schema with one addition: media for
 private messages MUST be encrypted client-side under an independent key carried
@@ -344,25 +409,22 @@ specified here, and clients MUST NOT claim deniability under this version.
 Private feeds reuse the chunked feed layout without modification:
 
 ```
-feeds/{fingerprint}/private/head.ansybl
-feeds/{fingerprint}/private/chunk/000042.ansybl
+{feed_root}/private/head.ansybl
+{feed_root}/private/index.ansybl
+{feed_root}/private/chunk/000042.ansybl
 ```
 
 Paths are anchored to the **key fingerprint**, not the handle. Handles are
 mutable display attributes and MUST NOT appear in stable paths.
 
-The head is a signed pointer:
+The head, index, header, and seal are exactly those of ANSYBL-CHUNK §4–§7, with
+`"feed": "private"`. (Revision 1 of this document showed a different
+`private_head` with `count` and `last_guid`; it is withdrawn, so that one
+retrieval implementation serves every feed type.)
 
-```json
-{
-  "type": "private_head",
-  "seq": 42,
-  "count": 7,
-  "last_guid": "01J8XQ...",
-  "updated_at": "2026-08-14T10:00:00Z",
-  "signature": "ed25519:..."
-}
-```
+Entries in `private` are `envelope` (§4), `channel_message` (§7.2),
+`channel_rekey` (§7.3.6), and the tombstones of ANSYBL-CHUNK §9. Encrypted
+entries appear only in `private`, never in `posts` (ANSYBL-CORE §6.2).
 
 Sealed chunks are immutable and MUST be served with
 `Cache-Control: public, max-age=31536000, immutable`. The head MUST be served
@@ -403,7 +465,10 @@ computationally indistinguishable from a real entry.
 
 Plaintext MUST be padded via the `pad` field to the next size class in
 `{256, 1024, 4096, 16384, 65536}` bytes, and above 64 KiB to the next multiple
-of 65536.
+of 65536. The size measured is the length of the plaintext's canonical bytes
+(ANSYBL-CORE §4.1), `pad` included, and padding makes it **exactly** equal to
+the class. Since each `A` adds one byte, any size at or above the unpadded size
+plus the 9 bytes of an empty `"pad":""` member is reachable.
 
 Padding is applied per envelope. It MUST NOT be applied at chunk granularity, as
 chunk-level padding is defeated by byte-range retrieval (§8).
@@ -414,9 +479,13 @@ Above 512 recipients, per-envelope wrapping becomes the dominant cost — 50,000
 recipients is roughly 2.4 MB of key material per message. Senders MAY instead
 use a **channel key**.
 
-A channel is identified by `channel_id` and versioned by a monotonic `epoch`. The
-channel key for an epoch is distributed as an ordinary envelope (§4) with inner
-type `channel_key`. Subsequent messages are:
+A channel is identified by `channel_id` and versioned by a monotonic `epoch`.
+A `channel_id` is `c:` followed by 32 lowercase hex digits, chosen at random by
+the publisher, and appears in entries as `channel`. The channel key for an
+epoch is a random 32-byte AES-256 key, distributed as an ordinary envelope (§4)
+with inner type `channel_key` (§5; its members are not yet specified).
+Subsequent messages are encrypted directly under the epoch's channel key, with
+`n` and `ct` as in §4 and §3.3:
 
 ```json
 {
@@ -486,16 +555,20 @@ computation. Publishers SHOULD fill blank leaves before growing the tree.
 
 #### 7.3.2 Rekey on departure
 
-To remove a member, the publisher replaces every key on the departing member's
-path — its leaf, each ancestor, and the root — and publishes a **rekey entry**
-containing, for each replaced node, the new key wrapped under:
+To remove a member, the publisher blanks the departing member's leaf, replaces
+the key of every ancestor of that leaf up to and including the root, and
+publishes a **rekey entry** containing, for each replaced node, the new key
+wrapped under the key of each of that node's children that is not blank:
 
-- the key of that node's **sibling** subtree (unchanged, known to everyone in it), and
-- the **new** key of the node's child on the departing path.
+- the child **off** the departing path, whose key is unchanged and known to
+  every member below it; and
+- the child **on** the departing path, using that child's **new** key (for the
+  lowest replaced node, this child is the blanked leaf and is skipped).
 
 The departing member holds none of these wrapping keys and learns nothing.
 Everyone else derives the new root by unwrapping upward from whichever wrapping
-key they hold.
+key they hold. A member finds the wrapping that applies to it by trial
+decryption: AES-GCM authentication fails under any other key.
 
 Rekey size is approximately `2 · ⌈log₂ n⌉` wrapped keys, at 48 bytes each.
 
@@ -589,10 +662,11 @@ than extending this construction.
 A conforming client, per followed identity:
 
 1. Fetch `private/head.ansybl` with `If-None-Match`. On 304, stop.
-2. Compare `seq` and `count` against local state to identify new lines.
-3. Fetch only new content: sealed chunks by number, the open chunk by
-   `Range: bytes={offset}-` with `If-Range` set to the stored ETag. If the ETag
-   has changed, fall back to a full chunk fetch.
+2. Compare `seq`, `open_bytes`, and `total_count` against local state to
+   identify new lines.
+3. Fetch only new content exactly as for a public feed (ANSYBL-CHUNK §10.2):
+   sealed chunks by number, the open chunk by `Range: bytes={offset}-`, checked
+   against the stored tip (ANSYBL-CHUNK §8.1).
 4. Verify the outer signature and the `prev` hash chain across new lines. A break
    in the chain MUST be surfaced as tampering, not silently repaired.
 5. For each new envelope, derive `tag` (§3.4) and look it up.
@@ -621,6 +695,11 @@ retrieved — but it makes first contact impossible.
 Publishers MAY declare a `drop` in their key bundle. A drop is a minimal endpoint
 that accepts opaque blobs addressed to a blinded identifier derived from the
 recipient's fingerprint. It is not a message store and holds nothing long-term.
+
+> **Not yet implementable.** The derivation of the blinded identifier and the
+> challenge signed in the `Authorization` header are not yet specified
+> (ANSYBL-CORE Appendix B). Implementations MUST NOT ship cold contact until
+> they are.
 
 ```
 POST {drop}
@@ -685,7 +764,9 @@ written to the recipient's own storage:
 feeds/{fingerprint}/dm-archive/YYYY-MM.enc
 ```
 
-encrypted under a key derived from the recipient's own current KEM key.
+encrypted under a key derived from the recipient's own current KEM key. The
+archive is read only by its owner's clients, so its format is an
+implementation choice and not yet specified; the requirement is that it exists.
 
 This is a requirement, not an optimization. Without it, a sender could silently
 erase the recipient's side of a conversation, which reintroduces exactly the
@@ -787,18 +868,24 @@ Publishers MAY publish a public preview entry alongside restricted content:
 ```json
 {
   "guid": "01J8XT...",
-  "type": "short_text",
+  "id": "https://example.com/posts/chapter-12",
+  "url": "https://example.com/posts/chapter-12",
+  "date_published": "2026-08-14T10:00:00Z",
   "content_text": "Teaser text, freely readable.",
   "restricted": {
     "channel": "c:4f2a9b...",
     "full_guid": "01J8XU...",
     "enroll_url": "https://example.com/subscribe"
   },
-  "created_at": "...",
   "prev": "b3:...",
   "signature": "ed25519:..."
 }
 ```
+
+A preview is an ordinary content item in `posts` (ANSYBL-CORE §7.2) with a
+`restricted` member. `full_guid` is the guid of the `channel_message` in the
+same publisher's `private` feed that holds the full content. `enroll_url` is
+OPTIONAL.
 
 Clients holding the channel key SHOULD retrieve the referenced envelope and
 present the full content in place of the preview. Clients without the key SHOULD
@@ -914,7 +1001,8 @@ parallelism 4.
 A conforming client MUST:
 
 - Generate and hold keys client-side (§12.1).
-- Publish a signed key bundle (§2) and select KEM keys by validity window.
+- Publish a signed key bundle (§2), with KEM keys if it serves a `private`
+  feed or a drop (§2.3), and select KEM keys by validity window.
 - Use a fresh ephemeral keypair per envelope and erase it after use.
 - Randomize recipient order and pad both recipient tables and plaintext (§7.1).
 - Use a key tree for channels above 1024 members, and pad rekey entries (§7.3).
@@ -941,8 +1029,8 @@ A server hosting private feeds MUST serve them as opaque static objects with the
 caching semantics of §6, MUST NOT be required for confidentiality or access
 control, MUST NOT log per-reader access to restricted content (§11.8), and MUST support a user's export and migration of the full feed
 prefix. A user MUST be able to relocate to different hosting by republishing
-their files and issuing a signed move record, without cooperation from the
-previous host.
+their files and issuing a signed move record (`moved_to`, ANSYBL-CORE §9),
+without cooperation from the previous host.
 
 ---
 
@@ -1028,6 +1116,10 @@ to, when* are adequately served; users whose threat model includes exposure of
 | Feed paths anchored to fingerprint, not handle | Breaking | §6 |
 | Client-side key custody made normative | Clarifying | §12.1 |
 | Optional drop endpoint | Addition | §9 |
+| Private feeds use the standard `feed_head`; `private_head` withdrawn | Clarifying | §6 |
+| Exact HKDF, AES-GCM, and encoding inputs | Clarifying | §3.3, §4 |
+| `rotated_from`, `issued_at`, `kem_keys` members tabulated | Clarifying | §2.3 |
+| KEM keys required only for publishers with a `private` feed or a drop | Relaxation | §2.3 |
 | Key trees for large channels | Addition | §7.3 |
 | Restricted-audience feeds and membership lifecycle | Addition | §11 |
 | `restricted` preview field on public entries | Addition | §11.6 |

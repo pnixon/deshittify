@@ -6,9 +6,12 @@ Ansybl is a decentralized social content publishing protocol. Authors publish si
 
 ## Specification
 
-- [Whitepaper](docs/whitepaper.html) — full protocol specification
-- [Chunked Feeds](docs/ANSYBL-CHUNK.md) — paginated feed format for scalable publishing
-- [Private Messaging](docs/ANSYBL-PM.md) — encrypted envelope specification
+- [Implementing Ansybl 1.1](docs/IMPLEMENTING.md) — start here
+- [Core](docs/ANSYBL-CORE.md) — encodings, signing, hashing, identity, entries
+- [Chunked Feeds](docs/ANSYBL-CHUNK.md) — the 1.1 feed layout
+- [Private Messaging](docs/ANSYBL-PM.md) — key bundles and encrypted envelopes
+- [Whitepaper](docs/whitepaper.html) — motivation and design rationale (informative)
+- [Documentation index](docs/README.md) — schemas, test vectors, revision notes
 
 ## Key Properties
 
@@ -48,19 +51,19 @@ The [Signal reader](https://pub-f1ec6e7db2c84f17afce200743cceef6.r2.dev/index.ht
 git clone https://github.com/pnixon/deshittify.git
 cd deshittify
 
-# Validate a feed against the schema
+# Check the example 1.1 feed: schema, signatures, and hash chain
 cd schema && npm install
-node validate.js ../examples/feed.ansybl
+node v1.1/check.js ../examples/1.1/feeds/*
 
-# Run the CLI tools
+# Run the CLI tools (Ansybl 1.0)
 cd ../cli && npm install
-node ansybl-cli.js --help
+node bin/ansybl.js --help
 ```
 
 ## Status
 
 - **v1.0** — Reference implementation complete. Schema, parsers, writers, and reader all functional.
-- **v1.1** — Specified (chunked NDJSON, BLAKE3 hash chains, key bundles, sealed envelopes). Implementation in progress.
+- **v1.1** — Specified as drafts (chunked NDJSON, BLAKE3 hash chains, key bundles, sealed envelopes), with a JSON Schema, test vectors, and a reference publisher and checker for public feeds. Encrypted messaging is specified but not yet implemented.
 
 ## Contributing
 

@@ -6,7 +6,9 @@ This directory contains the core JSON Schema definition and validation utilities
 
 ### Core Files
 
-- **[ansybl-feed.schema.json](./ansybl-feed.schema.json)** - JSON Schema definition for Ansybl feeds
+- **[ansybl-feed.schema.json](./ansybl-feed.schema.json)** - JSON Schema for Ansybl 1.0 feed documents
+- **[ansybl-1.1.schema.json](./ansybl-1.1.schema.json)** - JSON Schema for every Ansybl 1.1 object (manifest, key bundle, head, index, chunk lines, entries)
+- **[v1.1/](./v1.1/)** - Ansybl 1.1 reference code: canonical form, signing, a publisher, and a checker
 - **[validator.js](./validator.js)** - Feed validation utilities
 - **[parser.js](./parser.js)** - Feed parsing and processing
 - **[generator.js](./generator.js)** - Feed generation utilities
@@ -70,6 +72,16 @@ const feed = generateFeed({
 });
 ```
 
+### Checking an Ansybl 1.1 feed
+
+```bash
+node v1.1/check.js <feed root directory or URL>
+```
+
+Verifies the key bundle and fingerprint, every signature, the hash chain, seals,
+the head's counts and tip, and every object against `ansybl-1.1.schema.json`.
+`node v1.1/make-example.js` regenerates `../examples/1.1/`.
+
 ### Running Tests
 
 ```bash
@@ -82,4 +94,4 @@ See [example-usage.js](./example-usage.js) for detailed examples of using the sc
 
 ## Documentation
 
-For more information about the Ansybl protocol specification, see the [project documentation](../.kiro/specs/).
+For the protocol specification, see the [documentation index](../docs/README.md).

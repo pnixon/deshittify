@@ -371,6 +371,7 @@
     <span><b>Authors</b> Pete Nixon, Matt</span>
     <span><b>License</b> MIT</span>
     <span><b>Repository</b> <a href="https://github.com/pnixon/deshittify">github.com/pnixon/deshittify</a></span>
+    <span><b>Status</b> Informative. The normative rules are in <a href="ANSYBL-CORE.md">ANSYBL-CORE</a>, <a href="ANSYBL-CHUNK.md">ANSYBL-CHUNK</a>, and <a href="ANSYBL-PM.md">ANSYBL-PM</a>.</span>
   </div>
 </header>
 
@@ -381,20 +382,22 @@
     <span class="note">Two artifacts. A signed pointer a few hundred bytes long, and an append-only log of signed lines.</span>
   </div>
   <div class="body">
-    <div class="specimen" role="img" aria-label="An Ansybl feed head document and two lines of a chunk file, showing the hash chain and signatures.">
+    <div class="specimen" role="img" aria-label="An Ansybl feed head document, a line of a public chunk, and a line of a private chunk, showing the hash chain and signatures.">
 <pre><span class="p">// posts/head.ansybl — polled, ~250 bytes, TTL 60s</span>
 <span class="p">{</span> <span class="k">"seq"</span>: <span class="sig">2</span>, <span class="k">"open_bytes"</span>: <span class="sig">11482</span>, <span class="k">"total_count"</span>: <span class="sig">1007</span>,
 <mark>  <span class="k">"tip"</span>: <span class="sig">"b3:7c1d9a4f…"</span>,   <span class="p">// vouches for the whole chain</span></mark>
   <span class="k">"signature"</span>: <span class="sig">"ed25519:91ba…"</span> <span class="p">}</span>
 
 <span class="p">// posts/chunk/000002.ansybl — NDJSON, append-only</span>
-<span class="p">{</span><span class="k">"guid"</span>:<span class="s">"01J8XP…"</span>,<span class="k">"content_text"</span>:<span class="s">"No server required."</span>,
-<mark> <span class="k">"prev"</span>:<span class="sig">"b3:2f81ac…"</span>,<span class="k">"signature"</span>:<span class="sig">"ed25519:d4f1…"</span><span class="p">}</span></mark>
-<span class="p">{</span><span class="k">"guid"</span>:<span class="s">"01J8XQ…"</span>,<span class="k">"type"</span>:<span class="s">"envelope"</span>,<span class="k">"epk"</span>:<span class="sig">"x25519:Ap9K…"</span>,
- <span class="k">"recipients"</span>:<span class="p">[{</span><span class="k">"tag"</span>:<span class="s">"9f2a4c1e…"</span>,<span class="k">"wk"</span>:<span class="s">"…"</span><span class="p">}],</span>
- <span class="k">"ct"</span>:<span class="s">"…"</span>,<span class="k">"prev"</span>:<span class="sig">"b3:a03e11…"</span>,<span class="k">"signature"</span>:<span class="sig">"ed25519:5c72…"</span><span class="p">}</span></pre>
+<span class="p">{</span><span class="k">"content_text"</span>:<span class="s">"No server required."</span>,<span class="k">"guid"</span>:<span class="s">"01J8XP…"</span>,<span class="k">"id"</span>:<span class="s">"https://…"</span>,
+<mark> <span class="k">"prev"</span>:<span class="sig">"b3:2f81ac…"</span>,<span class="k">"signature"</span>:<span class="sig">"ed25519:d4f1…"</span>, <span class="p">…}</span></mark>
+
+<span class="p">// private/chunk/000000.ansybl — same layout, encrypted entries</span>
+<span class="p">{</span><span class="k">"ct"</span>:<span class="s">"…"</span>,<span class="k">"epk"</span>:<span class="sig">"x25519:Ap9K…"</span>,<span class="k">"guid"</span>:<span class="s">"01J8XQ…"</span>,<span class="k">"prev"</span>:<span class="sig">"b3:a03e11…"</span>,
+ <span class="k">"recipients"</span>:<span class="p">[{</span><span class="k">"tag"</span>:<span class="s">"9f2a4c1e…"</span>,<span class="k">"wk"</span>:<span class="s">"…"</span>,<span class="p">…}],</span>
+ <span class="k">"signature"</span>:<span class="sig">"ed25519:5c72…"</span>,<span class="k">"type"</span>:<span class="s">"envelope"</span>, <span class="p">…}</span></pre>
     </div>
-    <p class="specimen-caption">Public and encrypted entries share one format, one chain, one retrieval path. Sealed chunks are immutable and cached forever; only the open chunk moves.</p>
+    <p class="specimen-caption">Public and encrypted entries share one line format and one retrieval path; each feed type keeps its own chain. Sealed chunks are immutable and cached forever; only the open chunk moves.</p>
   </div>
 </div>
 
@@ -492,7 +495,7 @@
 
     <div class="callout caution">
       <span class="tag">Breaking changes from 1.0</span>
-      <p>Entries are now oldest-first, since append-only storage cannot prepend. Feed paths are anchored to key fingerprint rather than handle. The <code>author.public_key</code> field is deprecated in favor of the key bundle. Existing 1.0 signatures remain valid — <code>prev</code> is additive and excluded from the 1.0 canonical signing form — so migration does not require re-signing content.</p>
+      <p>Entries are now oldest-first, since append-only storage cannot prepend. Feed paths are anchored to key fingerprint rather than handle. The <code>author.public_key</code> field is deprecated in favor of the key bundle. Every 1.1 entry is signed whole, <code>guid</code> and <code>prev</code> included, so migrated items are re-signed — with the same key, which keeps the identity and the reader's trust intact.</p>
     </div>
   </div>
 </div>
@@ -504,11 +507,11 @@
   </div>
   <div class="body">
     <h2>Signatures, canonicalization, and keys</h2>
-    <p>Signing JSON is harder than signing bytes: the same logical document has many valid serializations, and a signature computed over one fails against another in a way indistinguishable from tampering. Ansybl canonicalizes with RFC 8785 before signing or verifying — keys sorted, whitespace eliminated, numbers and strings normalized — then signs with Ed25519. Keys and signatures are carried as prefixed base64, which keeps the format self-describing.</p>
+    <p>Signing JSON is harder than signing bytes: the same logical document has many valid serializations, and a signature computed over one fails against another in a way indistinguishable from tampering. Ansybl canonicalizes with RFC 8785 before signing or verifying — keys sorted, whitespace eliminated, numbers and strings normalized — then signs with Ed25519. Keys and signatures are carried as prefixed base64 (<code>ed25519:</code>, <code>x25519:</code>) and hashes as prefixed hex (<code>b3:</code>), which keeps the format self-describing. Every 1.1 object is signed the same way: the whole object, minus its <code>signature</code> member. The exact rules are in ANSYBL-CORE.</p>
 
     <h3>Key bundles</h3>
     <p>Version 1.0 placed a single <code>public_key</code> in the author object, which was insufficient in three ways: signature and key-agreement keys are different algorithms, there was no way to express validity windows, and there was no way to publish encryption material at all. Rotation therefore destroyed the verifiability of everything previously signed.</p>
-    <p>A signed key bundle at <code>keys.ansybl</code> replaces it, carrying a long-lived Ed25519 identity key, a set of X25519 key-agreement keys with validity windows, and an optional drop declaration. Because the bundle is signed by the identity key, it is self-authenticating.</p>
+    <p>A signed key bundle at <code>keys.ansybl</code> replaces it, carrying a long-lived Ed25519 identity key, an optional drop declaration, and — for publishers that receive encrypted content — a set of X25519 key-agreement keys with validity windows. A publisher that only publishes in public needs no key-agreement keys at all. Because the bundle is signed by the identity key, it is self-authenticating.</p>
     <p>Signature and encryption keys are separate. Ed25519 keys can be converted to X25519, but using one keypair across a signature scheme and a key-agreement scheme invalidates the security proofs of both. A second key costs a few dozen bytes in a document fetched rarely and cached.</p>
 
     <h3>Rotation without loss</h3>
@@ -605,7 +608,7 @@
     <p>Gating would require an origin observing every read, which identifies readers, destroys the cacheability of sealed chunks, and makes the publisher's audience dependent on that origin staying available and honest. Since the content is already encrypted, gating buys no confidentiality it does not already have. Access control is possession of a key.</p>
 
     <h3>Membership as a key tree</h3>
-    <p>Members occupy the leaves of a binary tree in which every node holds a key; a member holds only the keys along the path from its leaf to the root, and the root key encrypts the content. Removing a member replaces the keys on their path and republishes each under the sibling subtree's key, so everyone else derives the new root and the departed member learns nothing.</p>
+    <p>Members occupy the leaves of a binary tree in which every node holds a key; a member holds only the keys along the path from its leaf to the root, and the root key encrypts the content. Removing a member replaces the keys on their path and publishes each new key wrapped under the keys of its children, so everyone else derives the new root and the departed member learns nothing.</p>
     <p>This makes rotation logarithmic rather than linear, which is the difference between viable and impossible at scale:</p>
 
     <table>
@@ -787,7 +790,7 @@
     <h2>Open problems</h2>
 
     <h3>Closed since 1.0</h3>
-    <p>Version 1.0 listed six. Three are resolved: <strong>key lifecycle</strong>, by signed bundles with validity windows and supersession; <strong>unbounded feed size</strong>, by chunking and sealing; and <strong>formal specification</strong>, by ANSYBL-CHUNK and ANSYBL-PM as normative documents. <strong>Deletion</strong> is narrowed — senders can withdraw private content, and tombstones give a defined semantics for public content — but true erasure remains bounded by what readers already hold.</p>
+    <p>Version 1.0 listed six. Three are resolved: <strong>key lifecycle</strong>, by signed bundles with validity windows and supersession; <strong>unbounded feed size</strong>, by chunking and sealing; and <strong>formal specification</strong>, by ANSYBL-CORE, ANSYBL-CHUNK, and ANSYBL-PM as normative documents, with a JSON Schema and test vectors. <strong>Deletion</strong> is narrowed — senders can withdraw private content, and tombstones give a defined semantics for public content — but true erasure remains bounded by what readers already hold.</p>
 
     <h3>Still open</h3>
     <ol>
@@ -849,8 +852,9 @@
       <li>Nostr. <em>NIP-17: Private Direct Messages</em>.</li>
       <li>Bluesky. <em>AT Protocol Specification</em>.</li>
       <li>Doctorow, C. Writing on platform decay, 2022–.</li>
-      <li>Ansybl. <em>ANSYBL-CHUNK: Chunked Feeds</em>, 1.0-draft.</li>
-      <li>Ansybl. <em>ANSYBL-PM: Private Messaging</em>, 1.0-draft.</li>
+      <li>Ansybl. <em>ANSYBL-CORE: Encodings, Signing, and Entries</em>, 1.1 draft.</li>
+      <li>Ansybl. <em>ANSYBL-CHUNK: Chunked Feeds</em>, draft revision 2.</li>
+      <li>Ansybl. <em>ANSYBL-PM: Private Messaging</em>, draft revision 2.</li>
       <li>Ansybl reference implementation. <a href="https://github.com/pnixon/deshittify">github.com/pnixon/deshittify</a></li>
     </ol>
   </div>
