@@ -2,6 +2,10 @@
 
 This directory contains example Ansybl feed files demonstrating various features and use cases of the protocol.
 
+> **For Ansybl 1.1, use [`1.1/`](1.1/)**: a complete signed feed with test vectors, checked by the schema tests.
+> The other files here predate the 1.0 schema or carry placeholder signatures, and none of them validates
+> against `schema/ansybl-feed.schema.json`. Read them for ideas, not as test fixtures.
+
 ## Contents
 
 ### Basic Examples

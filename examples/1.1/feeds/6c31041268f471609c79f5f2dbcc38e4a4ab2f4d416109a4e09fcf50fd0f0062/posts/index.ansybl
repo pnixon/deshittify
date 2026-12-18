@@ -1,0 +1,18 @@
+{
+  "type": "chunk_index",
+  "feed": "posts",
+  "chunks": [
+    {
+      "seq": 0,
+      "count": 3,
+      "bytes": 1849,
+      "first_guid": "01KZ0V75M0XA7HCFDKGT194QJ4",
+      "last_guid": "01KZKXFBZ0BT5VNSZ8HS5E3NF3",
+      "first_ts": "2026-08-02T09:00:00Z",
+      "last_ts": "2026-08-09T18:45:00Z",
+      "tip": "b3:309e89082d29d2999a94299895d4e1800a8cc166e3cee09f7d4dcd3518eed826"
+    }
+  ],
+  "updated_at": "2026-08-14T10:00:00Z",
+  "signature": "ed25519:4LCaRPmWQVAGEKGzfioCrIKfns8BdfGMot7A7pZCyddbwZDyc+e4dL/DxL80zQLPkU9j31pUNJJ81i20ff8gAw=="
+}
