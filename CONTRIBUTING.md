@@ -1,4 +1,4 @@
-# Contributing to Deshittify
+# Contributing to Ansybl
 
 Thanks for your interest in contributing! This project aims to make the web less hostile to users, and we welcome help from anyone who shares that goal.
 
